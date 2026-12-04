@@ -46,7 +46,7 @@ export function buildGroupedQuery(p) {
   const { where, values } = buildWhere(p);
   const order = p.groupBy === 'day' ? '`key` ASC' : 'plays DESC, `key` ASC';
   return {
-    sql: `SELECT ${g.key} AS \`key\`, ${g.label} AS label, COUNT(*) AS plays, COALESCE(SUM(pl.duration_ms), 0) AS durationMs
+    sql: `SELECT ${g.key} AS \`key\`, ${g.label} AS label, COUNT(*) AS plays, COALESCE(SUM(pl.duration_ms), 0) AS \`durationMs\`
 ${FROM}
 WHERE ${where}
 GROUP BY \`key\`, label
@@ -59,10 +59,11 @@ ORDER BY ${order}`,
 export function buildRawQuery(p, afterId, limit) {
   const { where, values } = buildWhere(p);
   return {
-    sql: `SELECT pl.id, pl.started_at AS startedAt,
+    // camelCase aliases are quoted so PostgreSQL keeps their case.
+    sql: `SELECT pl.id, pl.started_at AS \`startedAt\`,
   COALESCE(d.name, CONCAT('Deleted screen #', pl.device_id)) AS device,
   v.name AS venue, a.title AS ad, adv.name AS advertiser, c.name AS campaign,
-  pl.duration_ms AS durationMs, pl.completed
+  pl.duration_ms AS \`durationMs\`, pl.completed
 ${FROM}
   LEFT JOIN advertisers adv ON adv.id = a.advertiser_id
   LEFT JOIN campaigns c ON c.id = a.campaign_id

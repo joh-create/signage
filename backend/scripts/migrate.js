@@ -1,15 +1,52 @@
-// Applies migrations/*.sql in filename order, once each. Usage: npm run migrate
+// Applies migrations in filename order, once each. Usage: npm run migrate
+// MySQL/MariaDB: migrations/*.sql. PostgreSQL: migrations-pg/*.sql (same end state, native syntax).
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import mysql from 'mysql2/promise';
 import { config } from '../src/config.js';
 
-const dir = fileURLToPath(new URL('../migrations/', import.meta.url));
+const isPg = config.dbClient === 'postgres';
+const dir = fileURLToPath(new URL(isPg ? '../migrations-pg/' : '../migrations/', import.meta.url));
+
+/** Minimal connection wrapper: exec(sql) for multi-statement files, query(sql, params) -> rows. */
+async function connect() {
+  if (isPg) {
+    const { default: pg } = await import('pg');
+    const { host, port, user, password, database, ssl } = config.db;
+    const client = new pg.Client(
+      config.databaseUrl
+        ? { connectionString: config.databaseUrl, ssl }
+        : { host, port: process.env.DB_PORT ? port : 5432, user, password, database, ssl },
+    );
+    await client.connect();
+    return {
+      exec: (sql) => client.query(sql),
+      query: async (sql, params) => (await client.query(sql, params)).rows,
+      end: () => client.end(),
+      createTable: `CREATE TABLE IF NOT EXISTS schema_migrations (
+        name VARCHAR(255) PRIMARY KEY,
+        applied_at TIMESTAMP(3) NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'))`,
+      insert: 'INSERT INTO schema_migrations (name) VALUES ($1)',
+    };
+  }
+  const { default: mysql } = await import('mysql2/promise');
+  const conn = await mysql.createConnection({ ...config.db, multipleStatements: true, timezone: 'Z' });
+  await conn.query("SET time_zone = '+00:00'");
+  return {
+    exec: (sql) => conn.query(sql),
+    query: async (sql, params) => (await conn.query(sql, params))[0],
+    end: () => conn.end(),
+    createTable: `CREATE TABLE IF NOT EXISTS schema_migrations (
+      name VARCHAR(255) PRIMARY KEY,
+      applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+    ) ENGINE=InnoDB`,
+    insert: 'INSERT INTO schema_migrations (name) VALUES (?)',
+  };
+}
 
 async function connectWithRetry(attempts = 30) {
   for (let i = 1; ; i++) {
     try {
-      return await mysql.createConnection({ ...config.db, multipleStatements: true, timezone: 'Z' });
+      return await connect();
     } catch (err) {
       if (i >= attempts) throw err;
       console.log(`[migrate] waiting for database (${err.code ?? err.message})...`);
@@ -18,24 +55,33 @@ async function connectWithRetry(attempts = 30) {
   }
 }
 
-const conn = await connectWithRetry();
+const db = await connectWithRetry();
 try {
-  await conn.query("SET time_zone = '+00:00'");
-  await conn.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
-    name VARCHAR(255) PRIMARY KEY,
-    applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
-  ) ENGINE=InnoDB`);
-  const [rows] = await conn.query('SELECT name FROM schema_migrations');
-  const applied = new Set(rows.map((r) => r.name));
+  await db.exec(db.createTable);
+  const applied = new Set((await db.query('SELECT name FROM schema_migrations', [])).map((r) => r.name));
   const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
 
   for (const file of files) {
     if (applied.has(file)) continue;
     console.log(`[migrate] applying ${file}`);
-    await conn.query(await readFile(dir + file, 'utf8'));
-    await conn.query('INSERT INTO schema_migrations (name) VALUES (?)', [file]);
+    const sql = await readFile(dir + file, 'utf8');
+    if (isPg) {
+      // DDL is transactional in PostgreSQL: a failed file leaves nothing half-applied.
+      await db.exec('BEGIN');
+      try {
+        await db.exec(sql);
+        await db.query(db.insert, [file]);
+        await db.exec('COMMIT');
+      } catch (err) {
+        await db.exec('ROLLBACK').catch(() => {});
+        throw err;
+      }
+    } else {
+      await db.exec(sql);
+      await db.query(db.insert, [file]);
+    }
   }
   console.log('[migrate] up to date');
 } finally {
-  await conn.end();
+  await db.end();
 }

@@ -291,7 +291,8 @@ r.patch(
         await q('DELETE FROM ad_tags WHERE ad_id = ?', [id]);
         if (tags.length) {
           await q('INSERT IGNORE INTO tags (name) VALUES ?', [tags.map((t) => [t])]);
-          await q('INSERT INTO ad_tags (ad_id, tag_id) SELECT ?, id FROM tags WHERE name IN (?)', [id, tags]);
+          const tagRows = await q('SELECT id FROM tags WHERE name IN (?)', [tags]);
+          await q('INSERT INTO ad_tags (ad_id, tag_id) VALUES ?', [tagRows.map((t) => [id, t.id])]);
         }
       }
     });

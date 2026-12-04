@@ -15,6 +15,11 @@ export const config = {
   jwtSecret: str(env.JWT_SECRET, DEFAULT_SECRET),
   jwtExpiresIn: str(env.JWT_EXPIRES_IN, '12h'),
 
+  // 'mysql' (MySQL 8 / MariaDB, local dev) or 'postgres' (e.g. Render). A postgres:// DATABASE_URL selects postgres.
+  dbClient: str(env.DB_CLIENT) ?? (/^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? '') ? 'postgres' : 'mysql'),
+  databaseUrl: str(env.DATABASE_URL),
+
+  // MySQL connection (mysql2 options), also used for postgres when DATABASE_URL is empty.
   db: {
     host: str(env.DB_HOST, '127.0.0.1'),
     port: int(env.DB_PORT, 3306),
@@ -64,6 +69,10 @@ export const config = {
     emailFrom: str(env.ALERT_EMAIL_FROM, 'signage@localhost'),
   },
 };
+
+if (!['mysql', 'postgres'].includes(config.dbClient)) {
+  throw new Error(`DB_CLIENT must be "mysql" or "postgres", got "${config.dbClient}"`);
+}
 
 if (config.env === 'production' && (config.jwtSecret === DEFAULT_SECRET || config.jwtSecret.length < 32)) {
   throw new Error('JWT_SECRET must be set to a random string of at least 32 characters in production');
