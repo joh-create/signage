@@ -32,6 +32,7 @@ export const mapDevice = async (r) => ({
   id: r.id,
   name: r.name,
   soundEnabled: r.sound_enabled == null ? true : !!r.sound_enabled,
+  volume: r.volume == null ? null : Number(r.volume),
   status: r.status,
   online: r.status === 'active' && !!r.online,
   venueId: r.venue_id,

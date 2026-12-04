@@ -14,6 +14,8 @@ export type DeviceStatus = 'pending' | 'active' | 'disabled';
 export interface Device {
   id: number; name: string; status: DeviceStatus; online: boolean;
   soundEnabled: boolean;
+  /** 0–100 % of the TV's media volume; null = the TV's own volume is left alone. */
+  volume: number | null;
   venueId: number | null; venueName: string | null;
   groupId: number | null; groupName: string | null;
   model: string | null; osVersion: string | null; appVersion: string | null;
@@ -30,7 +32,25 @@ export interface Heartbeat {
   wifiSsid: string | null; wifiRssi: number | null; lastError: string | null;
 }
 
-export type CommandType = 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app';
+export type CommandType =
+  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url';
+
+/** Global player settings (Settings → Player). */
+export interface PlayerSettings {
+  exitPinSet: boolean;
+  autoUpdate: boolean;
+  heartbeatSec: number;
+  commandPollSec: number;
+  manifestPollSec: number;
+  latestRelease: { id: number; versionCode: number; versionName: string } | null;
+}
+export interface PlayerSettingsUpdate {
+  exitPin?: string | null;
+  autoUpdate?: boolean;
+  heartbeatSec?: number;
+  commandPollSec?: number;
+  manifestPollSec?: number;
+}
 export type CommandStatus = 'pending' | 'sent' | 'done' | 'failed' | 'expired';
 
 export interface Command {

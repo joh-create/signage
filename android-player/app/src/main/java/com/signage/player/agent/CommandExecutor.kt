@@ -1,6 +1,7 @@
 package com.signage.player.agent
 
 import android.content.Context
+import android.os.SystemClock
 import com.signage.player.BuildConfig
 import com.signage.player.core.AppLog
 import com.signage.player.core.Hashing
@@ -31,6 +32,8 @@ class CommandExecutor(
     private val sync: SyncManager,
     private val cache: CacheManager,
     private val kiosk: KioskManager,
+    /** Called after the server address changed: drop the old token and pair with the new server. */
+    private val onServerChanged: () -> Unit,
 ) {
 
     suspend fun handle(cmd: DeviceCommand) {
@@ -83,6 +86,7 @@ class CommandExecutor(
         }
         "screenshot" -> screenshot()
         "update_app" -> updateApp(cmd)
+        "set_server_url" -> setServerUrl(cmd)
         else -> "failed" to errorJson("unknown command ${cmd.type}")
     }
 
@@ -94,14 +98,41 @@ class CommandExecutor(
         return "done" to JSONObject().put("bytes", jpeg.size)
     }
 
-    private suspend fun updateApp(cmd: DeviceCommand): Outcome? {
-        val releaseId = cmd.payload?.longOrNull("releaseId")
+    private suspend fun updateApp(cmd: DeviceCommand): Outcome? =
+        installRelease(cmd.payload?.longOrNull("releaseId"), cmd.id)
+
+    /**
+     * Automatic updates (Settings → Player → "Install app updates automatically"): the manifest names
+     * the latest release; install it when it is newer. A version that failed is retried once an hour.
+     */
+    suspend fun autoUpdateIfNeeded() {
+        val target = PlayerRuntime.content.value.manifest?.settings?.autoUpdate ?: return
+        if (target.versionCode <= BuildConfig.VERSION_CODE || settings.updateInProgress) return
+        if (target.versionCode == settings.autoUpdateTriedVersion &&
+            System.currentTimeMillis() - settings.autoUpdateTriedAt < AUTO_RETRY_MS
+        ) return
+        settings.markAutoUpdateTried(target.versionCode)
+        AppLog.i("Auto-update to version code ${target.versionCode}")
+        val outcome = try {
+            installRelease(target.releaseId, commandId = 0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            "failed" to errorJson(e.message ?: e.javaClass.simpleName)
+        }
+        if (outcome?.first == "failed") AppLog.w("Auto-update failed: ${outcome.second?.optString("error")}")
+    }
+
+    /**
+     * Downloads, verifies and installs a release. Device owner installs silently; otherwise Android
+     * shows its own "Update this app?" screen on the TV. [commandId] 0 = automatic (nothing to report).
+     */
+    private suspend fun installRelease(releaseId: Long?, commandId: Long): Outcome? {
         val info = api.appUpdate(releaseId) ?: return "failed" to errorJson("no release available")
         val versionCode = info.getInt("versionCode")
         if (versionCode <= BuildConfig.VERSION_CODE) {
             return "done" to JSONObject().put("skipped", "already on version ${BuildConfig.VERSION_CODE}")
         }
-        if (!kiosk.isDeviceOwner()) return "failed" to errorJson("silent install requires device owner")
 
         val dir = File(context.filesDir, "update").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
@@ -116,20 +147,46 @@ class CommandExecutor(
             apk.delete()
             return "failed" to errorJson("APK checksum mismatch")
         }
-        settings.setPendingUpdate(cmd.id, versionCode)
+        settings.setPendingUpdate(commandId, versionCode)
         AppLog.i("Installing update ${info.optString("versionName")} ($versionCode)")
-        withContext(Dispatchers.IO) { ApkInstaller.install(context, apk, cmd.id) }
+        PlayerRuntime.installingSince = SystemClock.elapsedRealtime() // don't cover the install screen
+        withContext(Dispatchers.IO) { ApkInstaller.install(context, apk, commandId) }
         return null // reported after restart (see reportPendingUpdateIfAny) or by InstallResultReceiver
+    }
+
+    /**
+     * Moves this screen to another backend (dashboard "Move to server"). The new server must answer
+     * first; the result is reported to the old server, then the screen pairs with the new one.
+     */
+    private suspend fun setServerUrl(cmd: DeviceCommand): Outcome? {
+        val url = cmd.payload?.optString("url").orEmpty().trim().trimEnd('/')
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            return "failed" to errorJson("invalid server address")
+        }
+        if (url == settings.serverUrl) return "done" to JSONObject().put("skipped", "already on $url")
+        val reachable = withContext(Dispatchers.IO) { api.isReachable(url) }
+        if (!reachable) return "failed" to errorJson("$url is not reachable from this screen")
+        report(cmd.id, "done", JSONObject().put("url", url))
+        AppLog.i("Moving to server $url")
+        settings.serverUrl = url
+        settings.manifestEtag = null
+        onServerChanged()
+        return null
     }
 
     /** After an OTA restart, tell the server whether the new version is running. */
     suspend fun reportPendingUpdateIfAny() {
-        val id = settings.pendingUpdateCommandId
-        if (id <= 0) return
         val at = settings.pendingUpdateAt
+        if (at <= 0) return
         val restartedSince = PlayerRuntime.processStartedAt > at
         val timedOut = System.currentTimeMillis() - at > 15 * 60_000L
         if (!restartedSince && !timedOut) return
+        val id = settings.pendingUpdateCommandId
+        if (id <= 0) { // automatic update: nothing to report
+            settings.clearPendingUpdate()
+            kiosk.applyPolicies() // re-block installs
+            return
+        }
         val ok = BuildConfig.VERSION_CODE >= settings.pendingUpdateVersionCode
         withContext(Dispatchers.IO) {
             api.commandResult(
@@ -152,4 +209,8 @@ class CommandExecutor(
     }
 
     private fun errorJson(message: String): JSONObject = JSONObject().put("error", message)
+
+    private companion object {
+        const val AUTO_RETRY_MS = 60 * 60_000L
+    }
 }

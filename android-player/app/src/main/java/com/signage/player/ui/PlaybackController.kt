@@ -3,6 +3,7 @@ package com.signage.player.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -112,6 +113,26 @@ class PlaybackController(
         player.release()
     }
 
+    private var appliedVolume: Int? = null
+
+    /**
+     * Per-screen TV volume from the dashboard (manifest.settings.volume, 0–100 %). Set once per
+     * change, so the remote's volume buttons still work until the dashboard value changes again.
+     */
+    private fun applyVolume() {
+        val percent = PlayerRuntime.content.value.manifest?.settings?.volume ?: run { appliedVolume = null; return }
+        if (percent == appliedVolume) return
+        try {
+            val am = activity.getSystemService(AudioManager::class.java) ?: return
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, (max * percent / 100.0).roundToInt(), 0)
+            appliedVolume = percent
+            AppLog.i("TV volume set to $percent%")
+        } catch (e: Exception) {
+            AppLog.w("Could not set TV volume: ${e.message}")
+        }
+    }
+
     /** Per-screen sound on/off from the dashboard (manifest.settings.sound). */
     private fun applySound() {
         val on = PlayerRuntime.content.value.manifest?.settings?.sound ?: true
@@ -122,6 +143,7 @@ class PlaybackController(
     fun onContentChanged() {
         if (!running) return
         applySound()
+        applyVolume()
         val version = PlayerRuntime.content.value.manifest?.version
         if (version != manifestVersion || activeNow() != loopKey) {
             manifestVersion = version

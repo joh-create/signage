@@ -45,7 +45,15 @@ data class AgentSettings(
     val manifestPollSec: Int = 300,
     /** Per-screen sound setting from the dashboard. */
     val sound: Boolean = true,
+    /** 0–100 media volume to apply on the TV; null leaves the TV's volume alone. */
+    val volume: Int? = null,
+    /** sha256("signage-exit-pin:" + pin) set in the dashboard; null = use the local admin PIN. */
+    val exitPinHash: String? = null,
+    /** Latest release the server wants every screen on; null = auto-update off. */
+    val autoUpdate: AutoUpdate? = null,
 )
+
+data class AutoUpdate(val releaseId: Long, val versionCode: Int)
 
 data class Manifest(
     val version: String,
@@ -75,6 +83,13 @@ object ManifestParser {
                 commandPollSec = it.optInt("commandPollSec", 30).coerceAtLeast(10),
                 manifestPollSec = it.optInt("manifestPollSec", 300).coerceAtLeast(30),
                 sound = it.optBoolean("sound", true),
+                volume = if (it.isNull("volume")) null else it.optInt("volume", -1).takeIf { v -> v in 0..100 },
+                exitPinHash = it.stringOrNull("exitPinHash")?.lowercase()?.takeIf { h -> h.length == 64 },
+                autoUpdate = it.optJSONObject("autoUpdate")?.let { u ->
+                    val id = u.optLong("releaseId", 0)
+                    val vc = u.optInt("versionCode", 0)
+                    if (id > 0 && vc > 0) AutoUpdate(id, vc) else null
+                },
             )
         } ?: AgentSettings()
 

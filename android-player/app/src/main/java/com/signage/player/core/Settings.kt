@@ -112,6 +112,18 @@ class Settings(context: Context) {
         prefs.edit().remove(K_UPD_CMD).remove(K_UPD_VC).remove(K_UPD_AT).commit()
     }
 
+    /** An OTA install started less than 15 minutes ago (installs must not be blocked meanwhile). */
+    val updateInProgress: Boolean
+        get() = pendingUpdateAt > 0 && System.currentTimeMillis() - pendingUpdateAt < 15 * 60_000L
+
+    // --- Automatic updates: remember the last attempt so a failing version is retried hourly, not in a loop ---
+    val autoUpdateTriedVersion: Int get() = prefs.getInt(K_AUTO_VC, 0)
+    val autoUpdateTriedAt: Long get() = prefs.getLong(K_AUTO_AT, 0)
+
+    fun markAutoUpdateTried(versionCode: Int) {
+        prefs.edit().putInt(K_AUTO_VC, versionCode).putLong(K_AUTO_AT, System.currentTimeMillis()).commit()
+    }
+
     // --- Command de-duplication (execute at most once) ---
     fun wasExecuted(id: Long): Boolean = executedIds().contains(id)
 
@@ -143,6 +155,8 @@ class Settings(context: Context) {
         private const val K_UPD_VC = "pendingUpdateVersionCode"
         private const val K_UPD_AT = "pendingUpdateAt"
         private const val K_EXECUTED = "executedCommandIds"
+        private const val K_AUTO_VC = "autoUpdateTriedVersion"
+        private const val K_AUTO_AT = "autoUpdateTriedAt"
         private const val K_HW_FALLBACK = "hardwareIdFallback"
     }
 }

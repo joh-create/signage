@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import com.signage.player.Graph
+import com.signage.player.agent.PlayerRuntime
 import com.signage.player.core.AppLog
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -48,6 +49,19 @@ class InstallResultReceiver : BroadcastReceiver() {
             AppLog.i("Update installed")
             return
         }
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            // Not device owner: Android asks on screen ("Update this app?"). Show that prompt.
+            @Suppress("DEPRECATION")
+            val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            AppLog.i("Update needs confirmation on the TV")
+            try {
+                confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
+            } catch (e: Exception) {
+                AppLog.w("Could not show the update prompt: ${e.message}")
+            }
+            return
+        }
+        PlayerRuntime.installingSince = 0L
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"
         AppLog.e("Update install failed: $message")
         Graph.settings.clearPendingUpdate()

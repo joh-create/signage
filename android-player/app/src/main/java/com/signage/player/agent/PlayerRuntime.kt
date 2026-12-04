@@ -36,6 +36,10 @@ object PlayerRuntime {
     @Volatile var playerVisible: Boolean = false
     @Volatile var playerHiddenAt: Long = 0L
     @Volatile var adminActiveAt: Long = 0L
+    /** The operator left to the TV home screen with the exit PIN: do not pull the player back. */
+    @Volatile var userExited: Boolean = false
+    /** elapsedRealtime when an APK install started (its confirm screen must not be covered). */
+    @Volatile var installingSince: Long = 0L
 
     @Volatile var screenshotProvider: ScreenshotProvider? = null
 

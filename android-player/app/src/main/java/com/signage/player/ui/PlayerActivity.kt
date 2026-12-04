@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
@@ -13,6 +15,7 @@ import android.view.WindowManager
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +31,9 @@ import com.signage.player.R
 import com.signage.player.agent.DeviceAgent
 import com.signage.player.agent.PlayerRuntime
 import com.signage.player.agent.ScreenshotProvider
+import com.signage.player.core.Hashing
+import com.signage.player.service.Restarter
+import com.signage.player.service.Watchdog
 import com.signage.player.service.WatchdogAlarmReceiver
 import com.signage.player.service.WatchdogService
 import kotlinx.coroutines.delay
@@ -80,9 +86,9 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
             findViewById<ImageView>(R.id.imageB),
         ) { render() }
 
-        // Back does nothing for viewers.
+        // Back never leaves the ads: it asks for the PIN (exit to TV home / settings).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = Unit
+            override fun handleOnBackPressed() = showPinDialog()
         })
 
         findViewById<View>(R.id.hotspot).setOnTouchListener { _, event ->
@@ -110,7 +116,9 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
     override fun onStart() {
         super.onStart()
         PlayerRuntime.playerVisible = true
+        PlayerRuntime.userExited = false // opened again (TV app list, wake, boot): kiosk is back on
         PlayerRuntime.adminActiveAt = 0L
+        relaunchHandler.removeCallbacks(relaunchIfCovered)
         PlayerRuntime.screenshotProvider = this
         controller.start()
     }
@@ -171,6 +179,9 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         PlayerRuntime.playerVisible = false
         PlayerRuntime.playerHiddenAt = SystemClock.elapsedRealtime()
         if (PlayerRuntime.screenshotProvider === this) PlayerRuntime.screenshotProvider = null
+        // Another app was opened on the TV: take the screen back almost at once (the watchdog
+        // service re-checks every few seconds in case this start is refused).
+        if (!isChangingConfigurations) relaunchHandler.postDelayed(relaunchIfCovered, RELAUNCH_DELAY_MS)
         super.onStop()
     }
 
@@ -230,15 +241,23 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
 
     private fun showPinDialog() {
         if (pinDialog?.isShowing == true) return
-        if (SystemClock.elapsedRealtime() < pinLockedUntil) return
+        if (SystemClock.elapsedRealtime() < pinLockedUntil) {
+            Toast.makeText(this, R.string.pin_locked, Toast.LENGTH_SHORT).show()
+            return
+        }
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             hint = getString(R.string.pin_hint)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.admin_title)
+            .setTitle(R.string.pin_title)
             .setView(input)
-            .setPositiveButton(android.R.string.ok) { _, _ -> checkPin(input.text.toString()) }
+            .setPositiveButton(R.string.pin_exit) { _, _ ->
+                if (checkPin(input.text.toString())) Graph.kiosk.leaveToHome(this)
+            }
+            .setNeutralButton(R.string.pin_settings) { _, _ ->
+                if (checkPin(input.text.toString())) startActivity(Intent(this, AdminActivity::class.java))
+            }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         dialog.setOnDismissListener {
@@ -250,18 +269,41 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         input.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, PIN_DIALOG_TIMEOUT_MS)
     }
 
-    private fun checkPin(pin: String) {
-        if (pin == Graph.settings.adminPin) {
+    /**
+     * The exit PIN set in the dashboard (Settings → Player) wins; without one, the PIN stored on the
+     * TV (default 1234, changeable in the admin screen) is used.
+     */
+    private fun checkPin(pin: String): Boolean {
+        val serverHash = PlayerRuntime.content.value.manifest?.settings?.exitPinHash
+        val ok = pin.isNotEmpty() && if (serverHash != null) {
+            Hashing.sha256(EXIT_PIN_PREFIX + pin) == serverHash
+        } else {
+            pin == Graph.settings.adminPin
+        }
+        if (ok) {
             failedPinAttempts = 0
             PlayerRuntime.adminActiveAt = SystemClock.elapsedRealtime()
-            startActivity(Intent(this, AdminActivity::class.java))
-        } else if (++failedPinAttempts >= MAX_PIN_ATTEMPTS) {
+            return true
+        }
+        Toast.makeText(this, R.string.pin_wrong, Toast.LENGTH_SHORT).show()
+        if (++failedPinAttempts >= MAX_PIN_ATTEMPTS) {
             failedPinAttempts = 0
             pinLockedUntil = SystemClock.elapsedRealtime() + PIN_LOCKOUT_MS
+        }
+        return false
+    }
+
+    private val relaunchIfCovered = Runnable {
+        if (Watchdog.shouldRelaunchPlayer(applicationContext, Graph.settings)) {
+            Restarter.launchPlayer(applicationContext)
         }
     }
 
     private companion object {
+        /** Must match EXIT_PIN_PREFIX in backend/src/data/appSettings.js. */
+        const val EXIT_PIN_PREFIX = "signage-exit-pin:"
+        const val RELAUNCH_DELAY_MS = 700L
+        val relaunchHandler = Handler(Looper.getMainLooper())
         const val TAPS_REQUIRED = 5
         const val TAP_WINDOW_MS = 3_000L
         const val PIN_DIALOG_TIMEOUT_MS = 30_000L

@@ -1,5 +1,5 @@
 import type {
-  Ad, AdRun, Advertiser, AppRelease, Command, CommandType, Device, DeviceDetail, Group,
+  Ad, AdRun, Advertiser, AppRelease, Command, CommandType, Device, DeviceDetail, Group, PlayerSettings, PlayerSettingsUpdate,
   ReportQuery, ReportResult, Summary, UploadTarget, User, Venue,
 } from './types';
 
@@ -100,7 +100,7 @@ export const api = {
   device: (id: number) => get<DeviceDetail>(`/devices/${id}`),
   claimDevice: (b: { pairingCode: string; name: string; venueId?: number | null; groupId?: number | null }) =>
     post<Device>('/devices/claim', b),
-  updateDevice: (id: number, b: { name?: string; venueId?: number | null; groupId?: number | null; status?: 'active' | 'disabled'; soundEnabled?: boolean }) =>
+  updateDevice: (id: number, b: { name?: string; venueId?: number | null; groupId?: number | null; status?: 'active' | 'disabled'; soundEnabled?: boolean; volume?: number | null }) =>
     patch<Device>(`/devices/${id}`, b),
   deleteDevice: (id: number) => del(`/devices/${id}`),
   sendCommand: (id: number, type: CommandType, payload?: Record<string, unknown>) =>
@@ -136,6 +136,10 @@ export const api = {
   releaseUploadUrl: (b: { versionCode: number; versionName: string; sizeBytes: number; notes?: string }) =>
     post<UploadTarget & { releaseId: number }>('/app-releases/upload-url', b),
   completeRelease: (id: number) => post<AppRelease>(`/app-releases/${id}/complete`),
+
+  // Global player settings
+  playerSettings: () => get<PlayerSettings>('/settings'),
+  savePlayerSettings: (b: PlayerSettingsUpdate) => request<PlayerSettings>('PUT', '/settings', b),
 };
 
 /** PUT a file to a presigned URL with progress reporting (fetch has no upload progress). */

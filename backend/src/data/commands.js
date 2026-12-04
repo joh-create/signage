@@ -1,10 +1,15 @@
 import { query, one, inList } from '../db.js';
-import { conflict } from '../lib/http.js';
-import { commandAction, EXPIRE_AFTER_MS } from '../services/commands.js';
+import { conflict, badRequest } from '../lib/http.js';
+import { commandAction, EXPIRE_AFTER_MS, normalizeServerUrl } from '../services/commands.js';
 import { mapDeviceCommand } from '../mappers.js';
 
 /** Resolve payload for a command type (update_app -> concrete releaseId). */
 export async function resolvePayload(type, payload) {
+  if (type === 'set_server_url') {
+    const url = normalizeServerUrl(payload?.url);
+    if (!url) throw badRequest('payload.url must be an http:// or https:// address, e.g. https://signage.example.com');
+    return { url };
+  }
   if (type !== 'update_app') return payload ?? null;
   const releaseId = payload?.releaseId;
   const rel = releaseId

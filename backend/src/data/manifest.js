@@ -1,5 +1,5 @@
-import { config } from '../config.js';
 import { query, one } from '../db.js';
+import { getAppSettings, latestRelease } from './appSettings.js';
 import { buildManifest } from '../services/manifest.js';
 import { dateInTz } from '../services/campaigns.js';
 import { timeFromDb } from '../services/runRules.js';
@@ -14,7 +14,7 @@ export const TARGETS_DEVICE_SQL = `(a.target_all = 1 OR EXISTS (
 /** Load everything a device needs and build its manifest (without URLs). */
 export async function loadManifest(deviceId, now = new Date()) {
   const d = await one(
-    `SELECT d.id, d.group_id, d.sound_enabled, v.timezone FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.id = ?`,
+    `SELECT d.id, d.group_id, d.sound_enabled, d.volume, v.timezone FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.id = ?`,
     [deviceId],
   );
   if (!d) return null;
@@ -54,5 +54,16 @@ export async function loadManifest(deviceId, now = new Date()) {
     campaignEndDate: r.campaign_end,
   }));
 
-  return buildManifest({ timezone, ads, settings: { ...config.deviceSettings, sound: d.sound_enabled !== 0 }, today });
+  const app = await getAppSettings();
+  const release = app.autoUpdate ? await latestRelease() : null;
+  const settings = {
+    heartbeatSec: app.heartbeatSec,
+    commandPollSec: app.commandPollSec,
+    manifestPollSec: app.manifestPollSec,
+    sound: d.sound_enabled !== 0,
+    volume: d.volume ?? null, // 0-100, null = leave the TV volume alone
+    exitPinHash: app.exitPinHash, // null = the screen's local admin PIN applies
+    autoUpdate: release ? { releaseId: release.id, versionCode: release.version_code } : null,
+  };
+  return buildManifest({ timezone, ads, settings, today });
 }

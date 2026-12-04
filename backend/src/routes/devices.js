@@ -100,6 +100,7 @@ const patchSchema = z.object({
   groupId: v.optId,
   status: z.enum(['active', 'disabled']).optional(),
   soundEnabled: z.boolean().optional(),
+  volume: z.number().int().min(0).max(100).nullable().optional(),
 });
 
 r.patch(
@@ -117,6 +118,7 @@ r.patch(
       group_id: b.groupId,
       status: b.status,
       sound_enabled: b.soundEnabled === undefined ? undefined : b.soundEnabled ? 1 : 0,
+      volume: b.volume,
       ...(b.status === 'disabled' ? { online: 0 } : {}),
     });
     res.json(await getDevice(id));

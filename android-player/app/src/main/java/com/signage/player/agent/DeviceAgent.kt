@@ -65,7 +65,7 @@ class DeviceAgent(
 
     private val syncRequests = Channel<Boolean>(Channel.CONFLATED)
     private val commandMutex = Mutex()
-    private val executor = CommandExecutor(context, settings, api, sync, cache, kiosk)
+    private val executor = CommandExecutor(context, settings, api, sync, cache, kiosk) { reRegister() }
     private var scope: CoroutineScope? = null
 
     private val registered: Boolean get() = settings.deviceToken != null
@@ -213,6 +213,7 @@ class DeviceAgent(
         if (!registered) return
         executor.reportPendingUpdateIfAny()
         handleServerResponse(api.commands())
+        commandMutex.withLock { executor.autoUpdateIfNeeded() }
     }
 
     private suspend fun handleServerResponse(resp: JSONObject) {

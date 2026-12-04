@@ -126,6 +126,11 @@ class AdminActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnClose).setOnClickListener { finish() }
 
+        findViewById<Button>(R.id.btnExitHome).setOnClickListener {
+            Graph.kiosk.leaveToHome(this)
+            finish()
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {

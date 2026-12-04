@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import com.signage.player.agent.PlayerRuntime
@@ -57,15 +58,22 @@ object Restarter {
 
 /** Decides whether the player UI must be brought back to the front. */
 object Watchdog {
-    private const val HIDDEN_GRACE_MS = 20_000L
     private const val ADMIN_GRACE_MS = 10 * 60_000L
+    private const val INSTALL_GRACE_MS = 5 * 60_000L
 
-    fun shouldRelaunchPlayer(settings: Settings, now: Long = SystemClock.elapsedRealtime()): Boolean {
+    /**
+     * True when another app covers the player and nothing allows that. There is no grace period,
+     * so opening any TV app is overridden straight away. Never wakes a TV that is in standby.
+     */
+    fun shouldRelaunchPlayer(context: Context, settings: Settings, now: Long = SystemClock.elapsedRealtime()): Boolean {
         if (PlayerRuntime.playerVisible) return false
+        if (PlayerRuntime.userExited) return false
         if (settings.inMaintenance) return false
         val adminAt = PlayerRuntime.adminActiveAt
         if (adminAt > 0 && now - adminAt < ADMIN_GRACE_MS) return false
-        val hiddenAt = PlayerRuntime.playerHiddenAt
-        return hiddenAt == 0L || now - hiddenAt > HIDDEN_GRACE_MS
+        val installAt = PlayerRuntime.installingSince
+        if (installAt > 0 && now - installAt < INSTALL_GRACE_MS) return false
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        return pm?.isInteractive != false
     }
 }

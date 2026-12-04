@@ -13,7 +13,7 @@ class WatchdogAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         WatchdogService.start(context)
-        if (Watchdog.shouldRelaunchPlayer(Graph.settings)) Restarter.launchPlayer(context)
+        if (Watchdog.shouldRelaunchPlayer(context, Graph.settings)) Restarter.launchPlayer(context)
         schedule(context)
     }
 

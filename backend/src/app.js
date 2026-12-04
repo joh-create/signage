@@ -18,6 +18,7 @@ import reports from './routes/reports.js';
 import appReleases from './routes/appReleases.js';
 import dashboard from './routes/dashboard.js';
 import files from './routes/files.js';
+import settingsRoutes from './routes/settings.js';
 import { requestContext } from './lib/requestContext.js';
 import { servesFiles } from './storage.js';
 
@@ -79,6 +80,7 @@ export function createApp() {
   api.use('/reports', reports);
   api.use('/app-releases', appReleases);
   api.use('/dashboard', dashboard);
+  api.use('/settings', settingsRoutes);
 
   app.use('/api/v1', api);
 

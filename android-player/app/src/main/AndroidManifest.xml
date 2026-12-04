@@ -21,6 +21,14 @@
     <!-- Optional extra exemption for background activity starts on non-device-owner test devices. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Lets the exit-PIN flow find the TV's own home screen (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <!-- Android TV / Google TV: installable without a touchscreen, listed in the TV launcher. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />

@@ -3,7 +3,7 @@
 // handled; see test/pgSql.test.js.
 
 /** Tables without an `id` column: INSERTs into them get no `RETURNING id`. */
-const NO_ID_TABLES = new Set(['ad_tags', 'schema_migrations', 'stored_files']);
+const NO_ID_TABLES = new Set(['ad_tags', 'schema_migrations', 'stored_files', 'app_settings']);
 
 /**
  * @param {string} sql   MySQL-style SQL with `?` placeholders

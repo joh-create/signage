@@ -19,6 +19,7 @@ export const COMMAND_LABELS: Record<CommandType, string> = {
   clear_cache: 'Clear cache',
   screenshot: 'Capture screenshot',
   update_app: 'Update app (latest)',
+  set_server_url: 'Move to server',
 };
 
 export function ScreensPage() {

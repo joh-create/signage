@@ -74,6 +74,7 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
                 Clear cache
               </ConfirmButton>
               <UpdateAppButton onSend={(releaseId) => send('update_app', releaseId ? { releaseId } : undefined)} />
+              <MoveServerButton onSend={(url) => send('set_server_url', { url })} />
             </div>
           ) : (
             <p className="muted">Read-only account.</p>
@@ -196,6 +197,32 @@ function UpdateAppButton({ onSend }: { onSend: (releaseId: number | null) => Pro
   );
 }
 
+/** Points the screen at another server (e.g. test → live). It re-pairs there with a new code. */
+function MoveServerButton({ onSend }: { onSend: (url: string) => Promise<void> }) {
+  const [url, setUrl] = useState('https://');
+  const valid = /^https?:\/\/[^\s/?#]+[^\s?#]*$/.test(url.trim());
+  return (
+    <ConfirmButton
+      title="Move screen to another server?"
+      confirmLabel="Move screen"
+      danger
+      onConfirm={() => {
+        if (!valid) throw new Error('Enter a full address starting with http:// or https://');
+        return onSend(url.trim());
+      }}
+      message={
+        <>
+          The screen checks that the new server answers, then switches to it and shows a new pairing code there.
+          It disappears from this dashboard — pair it on the new server.
+          <input className="input mt" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://signage.example.com" />
+        </>
+      }
+    >
+      Move to server…
+    </ConfirmButton>
+  );
+}
+
 function HealthChart({ device: d }: { device: DeviceDetail }) {
   const points = [...d.heartbeats]
     .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))
@@ -261,6 +288,19 @@ function SettingsCard({ device: d, reload }: { device: DeviceDetail; reload: () 
     }
   };
 
+  // Volume: null = leave the TV's own volume alone; otherwise 0–100 %, saved when the slider is released.
+  const [volume, setVolume] = useState<number | null>(d.volume);
+  const saveVolume = async (v: number | null) => {
+    try {
+      await api.updateDevice(d.id, { volume: v });
+      toast(v == null ? 'Volume control off — the TV keeps its own volume' : `Volume ${v}% — the screen updates within ~30 s`);
+      await reload();
+    } catch {
+      setVolume(d.volume);
+      toast('Could not change volume');
+    }
+  };
+
   return (
     <Card title="Settings">
       <form className="form" onSubmit={save}>
@@ -269,6 +309,18 @@ function SettingsCard({ device: d, reload }: { device: DeviceDetail; reload: () 
           <input type="checkbox" className="switch" checked={sound} onChange={(e) => toggleSound(e.target.checked)} />
           <span><strong>{sound ? '🔊 Sound on' : '🔇 Sound off'}</strong> <span className="small">— video ads on this screen play {sound ? 'with' : 'without'} audio</span></span>
         </label>
+        <label className="switch-row">
+          <input type="checkbox" className="switch" checked={volume != null}
+            onChange={(e) => { const v = e.target.checked ? 50 : null; setVolume(v); void saveVolume(v); }} />
+          <span><strong>Set TV volume</strong> <span className="small">— {volume == null ? 'off: the TV keeps its own volume' : `${volume}% of the TV's maximum`}</span></span>
+        </label>
+        {volume != null && (
+          <input type="range" min={0} max={100} step={5} value={volume} aria-label="TV volume"
+            onChange={(e) => setVolume(Number(e.target.value))}
+            onMouseUp={(e) => void saveVolume(Number((e.target as HTMLInputElement).value))}
+            onTouchEnd={(e) => void saveVolume(Number((e.target as HTMLInputElement).value))}
+            onKeyUp={(e) => void saveVolume(Number((e.target as HTMLInputElement).value))} />
+        )}
         <Field label="Name"><input className="input" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Venue"><IdSelect options={lookups.venues} value={venueId} onChange={setVenueId} /></Field>
         <Field label="Group"><IdSelect options={lookups.groups} value={groupId} onChange={setGroupId} /></Field>

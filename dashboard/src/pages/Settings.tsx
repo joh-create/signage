@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, uploadToUrl } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
-import type { AppRelease, Group, Venue } from '../types';
+import type { AppRelease, Group, PlayerSettingsUpdate, Venue } from '../types';
 import { Card, Empty, ErrorBox, Field, Loading, PageHeader } from '../components/common';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Modal } from '../components/Modal';
@@ -18,11 +18,119 @@ export function SettingsPage() {
   const { canEdit } = useAuth();
   return (
     <>
-      <PageHeader title="Settings" subtitle="Venues, screen groups and player app releases." />
+      <PageHeader title="Settings" subtitle="Player controls, venues, screen groups and player app releases." />
+      <PlayerCard canEdit={canEdit} />
       <VenuesCard canEdit={canEdit} />
       <GroupsCard canEdit={canEdit} />
       <ReleasesCard canEdit={canEdit} />
     </>
+  );
+}
+
+/* ---------------- Player (all screens) ---------------- */
+
+function PlayerCard({ canEdit }: { canEdit: boolean }) {
+  const toast = useToast();
+  const { data, error, loading, reload } = useAsync(() => api.playerSettings(), []);
+  const [pin, setPin] = useState('');
+  const [timings, setTimings] = useState<{ heartbeatSec: string; commandPollSec: string; manifestPollSec: string } | null>(null);
+  const { busy, error: saveError, run } = useAction();
+
+  const s = data;
+  const t = timings ?? (s ? { heartbeatSec: String(s.heartbeatSec), commandPollSec: String(s.commandPollSec), manifestPollSec: String(s.manifestPollSec) } : null);
+
+  const save = async (b: PlayerSettingsUpdate, message: string) => {
+    const r = await run(() => api.savePlayerSettings(b));
+    if (r) {
+      toast(message);
+      await reload();
+    }
+    return r;
+  };
+
+  const savePin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await save({ exitPin: pin }, 'Exit PIN saved — screens pick it up within a few minutes')) setPin('');
+  };
+
+  const saveTimings = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!t) return;
+    const r = await save(
+      { heartbeatSec: Number(t.heartbeatSec), commandPollSec: Number(t.commandPollSec), manifestPollSec: Number(t.manifestPollSec) },
+      'Sync timings saved',
+    );
+    if (r) setTimings(null);
+  };
+
+  return (
+    <Card title="Player (all screens)">
+      <ErrorBox error={error} onRetry={reload} />
+      {saveError && <div className="alert alert-error">{saveError}</div>}
+      {loading && !s ? <Loading /> : s && (
+        <div className="form">
+          <h3 className="subhead">Exit PIN</h3>
+          <p className="muted small">
+            To leave the player on a TV: press OK on the remote 5 times, enter this PIN, then choose <strong>Exit to TV home</strong>.
+            {s.exitPinSet ? ' A PIN is set.' : ' No PIN set yet — screens use their local PIN (default 1234).'}
+          </p>
+          {canEdit && (
+            <form className="form-row" onSubmit={savePin}>
+              <input className="input" type="password" inputMode="numeric" autoComplete="new-password" placeholder="New PIN (4–8 digits)"
+                pattern="\d{4,8}" required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} />
+              <button className="btn btn-primary" disabled={busy}>{s.exitPinSet ? 'Change PIN' : 'Set PIN'}</button>
+              {s.exitPinSet && (
+                <ConfirmButton title="Remove the exit PIN?" message="Screens fall back to their local PIN (default 1234)." danger confirmLabel="Remove"
+                  onConfirm={() => save({ exitPin: null }, 'Exit PIN removed')}>
+                  Remove
+                </ConfirmButton>
+              )}
+            </form>
+          )}
+
+          <h3 className="subhead">App updates</h3>
+          <label className="switch-row">
+            <input type="checkbox" className="switch" checked={s.autoUpdate} disabled={!canEdit || busy}
+              onChange={(e) => save({ autoUpdate: e.target.checked }, e.target.checked ? 'Auto-update on' : 'Auto-update off')} />
+            <span>
+              <strong>Auto-update screens</strong>{' '}
+              <span className="small">
+                — {s.autoUpdate
+                  ? `screens install ${s.latestRelease ? `${s.latestRelease.versionName} (code ${s.latestRelease.versionCode})` : 'the newest release'} by themselves`
+                  : 'off: screens only update when you push a release'}
+              </span>
+            </span>
+          </label>
+          <p className="muted small">Silent on screens set up as device owner; other screens show an Install prompt on the TV.</p>
+
+          <h3 className="subhead">Sync timings</h3>
+          {t && (
+            <form className="form" onSubmit={saveTimings}>
+              <div className="form-row">
+                <Field label="Check for new ads every (s)" hint="30–3600">
+                  <input className="input" type="number" min={30} max={3600} required disabled={!canEdit} value={t.manifestPollSec}
+                    onChange={(e) => setTimings({ ...t, manifestPollSec: e.target.value })} />
+                </Field>
+                <Field label="Status report every (s)" hint="30–3600">
+                  <input className="input" type="number" min={30} max={3600} required disabled={!canEdit} value={t.heartbeatSec}
+                    onChange={(e) => setTimings({ ...t, heartbeatSec: e.target.value })} />
+                </Field>
+                <Field label="Check for commands every (s)" hint="10–600">
+                  <input className="input" type="number" min={10} max={600} required disabled={!canEdit} value={t.commandPollSec}
+                    onChange={(e) => setTimings({ ...t, commandPollSec: e.target.value })} />
+                </Field>
+              </div>
+              {canEdit && timings && (
+                <div className="form-actions">
+                  <button type="button" className="btn" onClick={() => setTimings(null)}>Cancel</button>
+                  <button className="btn btn-primary" disabled={busy}>Save timings</button>
+                </div>
+              )}
+            </form>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -192,7 +300,7 @@ function ReleasesCard({ canEdit }: { canEdit: boolean }) {
 
   return (
     <Card title="Player app releases" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setUploading(true)}>⬆ Upload APK</button>}>
-      <p className="muted small">Upload a signed release APK (same signing key, higher versionCode), then push it to screens. Installs are silent (device owner).</p>
+      <p className="muted small">Upload an APK signed with the same key and a higher versionCode, then push it to screens — or turn on Auto-update above. Installs are silent on device-owner screens.</p>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No releases uploaded.</Empty> : (
         <div className="table-wrap">

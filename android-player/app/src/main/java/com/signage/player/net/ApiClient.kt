@@ -133,6 +133,16 @@ class ApiClient(private val settings: Settings) {
         executeJson(newRequest("/device/screenshot").post(jpeg.toRequestBody(JPEG)).build())
     }
 
+    /** True when [serverUrl] answers GET /healthz with 2xx (used before moving to a new server). */
+    fun isReachable(serverUrl: String): Boolean = try {
+        http.newCall(Request.Builder().url(serverUrl.trimEnd('/') + "/healthz").get().build()).execute()
+            .use { it.isSuccessful }
+    } catch (e: IOException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false // malformed URL
+    }
+
     /** Returns null when no release is available (404). */
     fun appUpdate(releaseId: Long?): JSONObject? = try {
         getJson("/device/app-update" + (releaseId?.let { "?releaseId=$it" } ?: ""))

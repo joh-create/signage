@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.signage.player.Graph
 import com.signage.player.R
+import com.signage.player.agent.PlayerRuntime
 import com.signage.player.core.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ class WatchdogService : Service() {
     private val screenOnReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             AppLog.i("Screen on: bringing the player to the front")
+            PlayerRuntime.userExited = false // waking the TV always returns to the ads
             scope.launch {
                 delay(SCREEN_ON_DELAY_MS) // let the TV's own home screen finish appearing first
                 if (!Graph.settings.inMaintenance) Restarter.launchPlayer(this@WatchdogService)
@@ -52,10 +54,14 @@ class WatchdogService : Service() {
         )
         Graph.agent.start()
         scope.launch {
+            var loggedFor = -1L
             while (isActive) {
                 delay(CHECK_INTERVAL_MS)
-                if (Watchdog.shouldRelaunchPlayer(Graph.settings)) {
-                    AppLog.w("Watchdog: player not visible, relaunching")
+                if (Watchdog.shouldRelaunchPlayer(this@WatchdogService, Graph.settings)) {
+                    if (loggedFor != PlayerRuntime.playerHiddenAt) { // log once per hide, not every 3 s
+                        loggedFor = PlayerRuntime.playerHiddenAt
+                        AppLog.w("Watchdog: player not visible, relaunching")
+                    }
                     Restarter.launchPlayer(this@WatchdogService)
                 }
             }
@@ -99,7 +105,7 @@ class WatchdogService : Service() {
     companion object {
         private const val CHANNEL_ID = "player_service"
         private const val NOTIFICATION_ID = 42
-        private const val CHECK_INTERVAL_MS = 30_000L
+        private const val CHECK_INTERVAL_MS = 3_000L
         private const val SCREEN_ON_DELAY_MS = 3_000L
 
         fun start(context: Context) {
