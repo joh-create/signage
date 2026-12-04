@@ -14,6 +14,13 @@
     <string name="pin_wrong">Wrong PIN</string>
     <string name="pin_locked">Too many wrong PINs. Try again in 5 minutes.</string>
     <string name="admin_exit_home">Exit to TV home</string>
+    <string name="admin_android_settings">Android settings (hidden screens)</string>
+    <string name="admin_open_device_info">About device (press Build number 7 times)</string>
+    <string name="admin_open_dev_options">Developer options</string>
+    <string name="admin_open_overlay">Display over other apps</string>
+    <string name="admin_open_unknown_sources">Install unknown apps</string>
+    <string name="admin_open_android_settings">All Android settings</string>
+    <string name="admin_screen_missing">This TV does not have that screen</string>
     <string name="service_running">Player running</string>
     <string name="autostart_title">Start automatically</string>
     <string name="autostart_message">To start playing by itself when the TV turns on, allow \"Display over other apps\" for Signage Player on the next screen, then press Back.</string>

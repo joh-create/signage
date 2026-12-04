@@ -1,6 +1,9 @@
 package com.signage.player.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings as AndroidSettings
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
@@ -126,6 +129,31 @@ class AdminActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnClose).setOnClickListener { finish() }
 
+        // TVs with their own settings menu often still ship the stock Android screens, just unlinked.
+        val pkgUri = Uri.parse("package:$packageName")
+        findViewById<Button>(R.id.btnDeviceInfo).setOnClickListener {
+            openFirst(stockSettings(AndroidSettings.ACTION_DEVICE_INFO_SETTINGS))
+        }
+        findViewById<Button>(R.id.btnDevOptions).setOnClickListener {
+            openFirst(stockSettings(AndroidSettings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+        }
+        findViewById<Button>(R.id.btnOverlay).setOnClickListener {
+            openFirst(
+                listOf(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)) +
+                    stockSettings(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION),
+            )
+        }
+        findViewById<Button>(R.id.btnUnknownSources).setOnClickListener {
+            openFirst(
+                listOf(Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkgUri)) +
+                    stockSettings(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) +
+                    stockSettings(AndroidSettings.ACTION_SECURITY_SETTINGS),
+            )
+        }
+        findViewById<Button>(R.id.btnAndroidSettings).setOnClickListener {
+            openFirst(stockSettings(AndroidSettings.ACTION_SETTINGS))
+        }
+
         findViewById<Button>(R.id.btnExitHome).setOnClickListener {
             Graph.kiosk.leaveToHome(this)
             finish()
@@ -189,6 +217,26 @@ class AdminActivity : AppCompatActivity() {
             appendLine("Sync status    : ${Graph.sync.lastSyncError ?: "ok"}")
             append("Last error     : ${com.signage.player.core.AppLog.lastError ?: "-"}")
         }
+    }
+
+    /** The stock Android TV / phone settings apps first, then whatever the TV maps the action to. */
+    private fun stockSettings(action: String): List<Intent> = listOf(
+        Intent(action).setPackage("com.android.tv.settings"),
+        Intent(action).setPackage("com.android.settings"),
+        Intent(action),
+    )
+
+    private fun openFirst(candidates: List<Intent>) {
+        touch() // keep the watchdog away while the settings screen is open
+        for (intent in candidates) {
+            try {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: Exception) {
+                // Not on this TV; try the next one.
+            }
+        }
+        toast(getString(R.string.admin_screen_missing))
     }
 
     private fun confirm(message: String, action: () -> Unit) {

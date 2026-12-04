@@ -135,6 +135,43 @@
             android:layout_height="wrap_content"
             android:text="@string/admin_change_pin" />
 
+        <TextView
+            style="@style/TextAppearance.AppCompat.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/admin_android_settings" />
+
+        <Button
+            android:id="@+id/btnDeviceInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_device_info" />
+
+        <Button
+            android:id="@+id/btnDevOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_dev_options" />
+
+        <Button
+            android:id="@+id/btnOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_overlay" />
+
+        <Button
+            android:id="@+id/btnUnknownSources"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_unknown_sources" />
+
+        <Button
+            android:id="@+id/btnAndroidSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_android_settings" />
+
         <Button
             android:id="@+id/btnDecommission"
             android:layout_width="match_parent"
