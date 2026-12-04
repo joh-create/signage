@@ -162,7 +162,9 @@ class AdminActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
-                    statusText.text = buildStatus()
+                    val status = buildStatus()
+                    // Only touch the view when something changed, so the scroll position never jumps.
+                    if (status != statusText.text.toString()) statusText.text = status
                     delay(2_000)
                 }
             }

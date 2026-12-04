@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- TV remote friendly: the most used buttons first, the status read-out (not focusable) last. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/adminScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -14,23 +16,87 @@
             android:id="@+id/btnExitHome"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
             android:text="@string/admin_exit_home" />
 
-        <TextView
-            style="@style/TextAppearance.AppCompat.Headline"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_status" />
-
-        <TextView
-            android:id="@+id/statusText"
+        <Button
+            android:id="@+id/btnClose"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="monospace"
-            android:textIsSelectable="true"
-            android:textSize="13sp" />
+            android:text="@string/admin_close" />
+
+        <TextView
+            style="@style/TextAppearance.AppCompat.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/admin_android_settings" />
+
+        <Button
+            android:id="@+id/btnOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_overlay" />
+
+        <Button
+            android:id="@+id/btnUnknownSources"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_unknown_sources" />
+
+        <Button
+            android:id="@+id/btnDeviceInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_device_info" />
+
+        <Button
+            android:id="@+id/btnDevOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_dev_options" />
+
+        <Button
+            android:id="@+id/btnAndroidSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_open_android_settings" />
+
+        <TextView
+            style="@style/TextAppearance.AppCompat.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/admin_actions" />
+
+        <Button
+            android:id="@+id/btnSync"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_sync" />
+
+        <Button
+            android:id="@+id/btnRestart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_restart" />
+
+        <Button
+            android:id="@+id/btnReRegister"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_reregister" />
+
+        <Button
+            android:id="@+id/btnPauseKiosk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_pause_kiosk" />
+
+        <Button
+            android:id="@+id/btnResumeKiosk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_resume_kiosk" />
 
         <TextView
             style="@style/TextAppearance.AppCompat.Title"
@@ -49,7 +115,7 @@
 
         <Button
             android:id="@+id/btnSaveServer"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/admin_save_server" />
 
@@ -78,52 +144,15 @@
 
         <Button
             android:id="@+id/btnWifi"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/admin_wifi_save" />
-
-        <TextView
-            style="@style/TextAppearance.AppCompat.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/admin_actions" />
-
-        <Button
-            android:id="@+id/btnSync"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_sync" />
-
-        <Button
-            android:id="@+id/btnReRegister"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_reregister" />
-
-        <Button
-            android:id="@+id/btnRestart"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_restart" />
-
-        <Button
-            android:id="@+id/btnPauseKiosk"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_pause_kiosk" />
-
-        <Button
-            android:id="@+id/btnResumeKiosk"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_resume_kiosk" />
 
         <EditText
             android:id="@+id/newPin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:hint="@string/admin_new_pin"
             android:importantForAutofill="no"
             android:inputType="numberPassword"
@@ -131,46 +160,9 @@
 
         <Button
             android:id="@+id/btnChangePin"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/admin_change_pin" />
-
-        <TextView
-            style="@style/TextAppearance.AppCompat.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/admin_android_settings" />
-
-        <Button
-            android:id="@+id/btnDeviceInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_device_info" />
-
-        <Button
-            android:id="@+id/btnDevOptions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_dev_options" />
-
-        <Button
-            android:id="@+id/btnOverlay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_overlay" />
-
-        <Button
-            android:id="@+id/btnUnknownSources"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_unknown_sources" />
-
-        <Button
-            android:id="@+id/btnAndroidSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_android_settings" />
 
         <Button
             android:id="@+id/btnDecommission"
@@ -179,11 +171,21 @@
             android:layout_marginTop="24dp"
             android:text="@string/admin_decommission" />
 
-        <Button
-            android:id="@+id/btnClose"
+        <TextView
+            style="@style/TextAppearance.AppCompat.Headline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/admin_status" />
+
+        <!-- Read-only: never focusable, so the remote can't land on it while it refreshes. -->
+        <TextView
+            android:id="@+id/statusText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/admin_close" />
+            android:layout_marginTop="8dp"
+            android:focusable="false"
+            android:fontFamily="monospace"
+            android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>
