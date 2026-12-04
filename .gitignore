@@ -1,0 +1,32 @@
+# Node
+node_modules/
+npm-debug.log*
+.env
+.env.*
+!.env.example
+coverage/
+dist/
+.fake-device.json
+
+# Android
+.gradle/
+local.properties
+android-player/**/build/
+*.apk
+*.aab
+*.jks
+*.keystore
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local media storage (STORAGE_DRIVER=local)
+backend/storage/
+backend/tmp-test-storage/

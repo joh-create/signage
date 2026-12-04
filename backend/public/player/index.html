@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#000000">
+  <title>Signage Player</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    #stage { position: fixed; inset: 0; }
+    .layer { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms ease; display: flex;
+      align-items: center; justify-content: center; }
+    .layer.on { opacity: 1; }
+    .layer img, .layer video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .overlay { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; background: #000; z-index: 10; padding: 24px; box-sizing: border-box; }
+    .overlay.show { display: flex; }
+    #pair .label { font-size: clamp(16px, 3vw, 28px); opacity: .7; margin-bottom: 16px; }
+    #pair .code { font-size: clamp(56px, 14vw, 180px); font-weight: 700; letter-spacing: .12em;
+      font-variant-numeric: tabular-nums; }
+    #pair .hint { font-size: clamp(13px, 2vw, 20px); opacity: .5; margin-top: 20px; max-width: 40em; }
+    #start { cursor: pointer; z-index: 20; background: #000; }
+    #start .btn { font-size: clamp(20px, 4vw, 36px); padding: .7em 1.6em; border: 2px solid #fff; border-radius: 999px; }
+    #start .sub { margin-top: 18px; opacity: .5; font-size: clamp(12px, 1.8vw, 18px); }
+    #info { z-index: 30; background: rgba(0,0,0,.88); cursor: default; font-size: 15px; }
+    #info pre { text-align: left; white-space: pre-wrap; max-width: 90vw; font-size: 14px; line-height: 1.5; }
+    #info button { font-size: 16px; margin: 6px; padding: 10px 18px; border-radius: 8px; border: 1px solid #888;
+      background: #222; color: #fff; }
+    #corner { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 25; }
+  </style>
+</head>
+<body>
+  <div id="stage"><div class="layer" id="layerA"></div><div class="layer" id="layerB"></div></div>
+
+  <div class="overlay" id="pair">
+    <div class="label">Pairing code</div>
+    <div class="code" id="pairCode">······</div>
+    <div class="hint">In the dashboard open <b>Screens → Pair screen</b> and enter this code.</div>
+  </div>
+
+  <div class="overlay show" id="start">
+    <div class="btn">Tap to start</div>
+    <div class="sub">Starts full screen and keeps the display awake</div>
+  </div>
+
+  <div class="overlay" id="info">
+    <pre id="infoText"></pre>
+    <div>
+      <button id="btnSync">Sync now</button>
+      <button id="btnReset">Unpair this screen</button>
+      <button id="btnClose">Close</button>
+    </div>
+  </div>
+  <div id="corner"></div>
+
+  <script type="module" src="./player.js"></script>
+</body>
+</html>

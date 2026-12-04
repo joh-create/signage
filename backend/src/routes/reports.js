@@ -1,0 +1,75 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { query } from '../db.js';
+import { ah, parse, badRequest } from '../lib/http.js';
+import * as v from '../lib/validators.js';
+import { GROUP_BY, buildGroupedQuery, buildRawQuery, normalizeRows, totals } from '../services/reports.js';
+import { csvRow } from '../services/csv.js';
+
+const r = Router();
+
+const schema = z.object({
+  from: v.dateStr,
+  to: v.dateStr,
+  groupBy: z.enum(GROUP_BY).optional(),
+  adId: v.qId,
+  deviceId: v.qId,
+  venueId: v.qId,
+  advertiserId: v.qId,
+  campaignId: v.qId,
+});
+
+const parseQuery = (req) => {
+  const p = parse(schema, req.query);
+  if (p.from > p.to) throw badRequest('from must be on or before to');
+  return p;
+};
+
+async function grouped(p) {
+  const { sql, values } = buildGroupedQuery(p);
+  const rows = normalizeRows(await query(sql, values));
+  return { rows, totals: totals(rows) };
+}
+
+r.get(
+  '/plays',
+  ah(async (req, res) => {
+    const p = parseQuery(req);
+    res.json(await grouped({ ...p, groupBy: p.groupBy ?? 'day' }));
+  }),
+);
+
+r.get(
+  '/plays.csv',
+  ah(async (req, res) => {
+    const p = parseQuery(req);
+    const filename = `plays_${p.from}_${p.to}${p.groupBy ? `_by-${p.groupBy}` : ''}.csv`;
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="${filename}"`);
+
+    if (p.groupBy) {
+      const { rows } = await grouped(p);
+      res.write(csvRow([p.groupBy, 'label', 'plays', 'durationMs']));
+      for (const row of rows) res.write(csvRow([row.key, row.label, row.plays, row.durationMs]));
+      return res.end();
+    }
+
+    // Raw export, streamed in keyset-paginated chunks to keep memory flat.
+    res.write(csvRow(['startedAt', 'device', 'venue', 'ad', 'advertiser', 'campaign', 'durationMs', 'completed']));
+    let afterId = 0;
+    for (;;) {
+      const { sql, values } = buildRawQuery(p, afterId, 5000);
+      const rows = await query(sql, values);
+      for (const row of rows) {
+        res.write(
+          csvRow([row.startedAt, row.device, row.venue, row.ad, row.advertiser, row.campaign, row.durationMs, !!row.completed]),
+        );
+      }
+      if (rows.length < 5000) break;
+      afterId = rows[rows.length - 1].id;
+    }
+    res.end();
+  }),
+);
+
+export default r;

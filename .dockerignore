@@ -1,0 +1,13 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/coverage
+android-player
+docs
+backend/storage
+backend/test
+backend/.fake-device.json
+.git
+*.apk

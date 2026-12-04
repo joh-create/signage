@@ -1,0 +1,511 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { api, errorMessage } from '../api';
+import { useAuth } from '../auth';
+import { useAction, useAsync } from '../hooks';
+import { useLookups } from '../lookups';
+import { buildLoop, isActive, nowParts } from '../rotation';
+import type { Ad, CommandType, DeviceDetail } from '../types';
+import { Card, ErrorBox, Field, Loading, PageHeader, Stat } from '../components/common';
+import { CommandStatusBadge, DeviceStatusBadge } from '../components/StatusBadge';
+import { ConfirmButton } from '../components/ConfirmButton';
+import { Modal } from '../components/Modal';
+import { IdSelect } from '../components/Selects';
+import { useToast } from '../components/Toast';
+import { formatDateRange, formatDateTime, formatDuration, formatMb, formatUptime, signalLabel, timeAgo, whenSummary } from '../utils';
+import { COMMAND_LABELS } from './Screens';
+
+export function ScreenDetailPage() {
+  const id = Number(useParams().id);
+  const { data, error, loading, reload } = useAsync(() => api.device(id), [id], 15000);
+
+  if (loading && !data) return <Loading />;
+  if (!data) return <ErrorBox error={error ?? 'Screen not found'} onRetry={reload} />;
+  return <ScreenDetail device={data} reload={reload} error={error} />;
+}
+
+function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; reload: () => Promise<void>; error: string | null }) {
+  const { canEdit } = useAuth();
+  const toast = useToast();
+
+  const send = async (type: CommandType, payload?: Record<string, unknown>) => {
+    await api.sendCommand(d.id, type, payload);
+    toast(`${COMMAND_LABELS[type]} queued — the screen picks it up within ~30 s`);
+    await reload();
+  };
+
+  const storagePct = d.totalStorageMb ? Math.round((d.freeStorageMb ?? 0) / d.totalStorageMb * 100) : null;
+
+  return (
+    <>
+      <PageHeader
+        title={d.name || `Device #${d.id}`}
+        subtitle={<><Link to="/screens">← Screens</Link> · {d.venueName ?? 'No venue'} · {d.groupName ?? 'No group'}</>}
+        actions={<DeviceStatusBadge device={d} />}
+      />
+      <ErrorBox error={error} />
+      {d.lastError && <div className="alert alert-warn"><strong>Last error:</strong> {d.lastError}</div>}
+
+      <div className="stats-grid">
+        <Stat label="Last seen" value={timeAgo(d.lastSeenAt)} tone={d.status === 'active' ? (d.online ? 'ok' : 'bad') : undefined} />
+        <Stat label="Now playing" value={<span className="small">{d.currentAdTitle ?? '—'}</span>} />
+        <Stat label="Uptime" value={formatUptime(d.uptimeSec)} />
+        <Stat
+          label={`Storage free${storagePct != null ? ` (${storagePct}%)` : ''}`}
+          value={formatMb(d.freeStorageMb)}
+          tone={storagePct != null && storagePct < 10 ? 'bad' : undefined}
+        />
+        <Stat label={`Wi-Fi ${d.wifiSsid ?? ''}`} value={<span className="small">{signalLabel(d.wifiRssi)}</span>} />
+        <Stat label="App version" value={d.appVersion ?? '—'} />
+      </div>
+
+      <div className="grid-2">
+        <ScreenshotCard device={d} canEdit={canEdit} reload={reload} />
+        <Card title="Commands">
+          {canEdit ? (
+            <div className="button-grid">
+              <button className="btn" onClick={() => send('refresh_playlist').catch((e) => toast(errorMessage(e), 'error'))}>Refresh content</button>
+              <button className="btn" onClick={() => send('restart_app').catch((e) => toast(errorMessage(e), 'error'))}>Restart app</button>
+              <ConfirmButton title="Reboot device?" message="The screen will be blank for about a minute." danger confirmLabel="Reboot" onConfirm={() => send('reboot')}>
+                Reboot
+              </ConfirmButton>
+              <ConfirmButton title="Clear cache?" message="All media will be deleted and downloaded again. Playback may stop until downloads finish." danger confirmLabel="Clear cache" onConfirm={() => send('clear_cache')}>
+                Clear cache
+              </ConfirmButton>
+              <UpdateAppButton onSend={(releaseId) => send('update_app', releaseId ? { releaseId } : undefined)} />
+            </div>
+          ) : (
+            <p className="muted">Read-only account.</p>
+          )}
+          <h3 className="subhead">History</h3>
+          <div className="table-wrap">
+            <table className="table table-compact">
+              <thead><tr><th>Command</th><th>Status</th><th>Created</th><th>Result</th></tr></thead>
+              <tbody>
+                {d.commands.map((c) => (
+                  <tr key={c.id}>
+                    <td>{COMMAND_LABELS[c.type] ?? c.type}</td>
+                    <td><CommandStatusBadge status={c.status} /></td>
+                    <td className="nowrap">{timeAgo(c.createdAt)}</td>
+                    <td className="small muted break">{c.result ? JSON.stringify(c.result) : ''}</td>
+                  </tr>
+                ))}
+                {!d.commands.length && <tr><td colSpan={4} className="muted">No commands sent yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+
+      <HealthChart device={d} />
+
+      <div className="grid-2">
+        {canEdit && <SettingsCard device={d} reload={reload} />}
+        <LoopCard device={d} reload={reload} />
+      </div>
+
+      <Card title="Device info">
+        <dl className="kv">
+          <dt>Device ID</dt><dd>{d.id}</dd>
+          <dt>Model</dt><dd>{d.model ?? '—'}</dd>
+          <dt>Android</dt><dd>{d.osVersion ?? '—'}</dd>
+          <dt>Registered</dt><dd>{formatDateTime(d.createdAt)}</dd>
+          <dt>Last seen</dt><dd>{formatDateTime(d.lastSeenAt)}</dd>
+        </dl>
+      </Card>
+    </>
+  );
+}
+
+function ScreenshotCard({ device: d, canEdit, reload }: { device: DeviceDetail; canEdit: boolean; reload: () => Promise<void> }) {
+  const toast = useToast();
+  const [waiting, setWaiting] = useState(false);
+  const baseline = useRef<string | null>(null);
+  const deadline = useRef(0);
+
+  // While waiting, poll faster until a newer screenshot arrives (max 90 s).
+  useEffect(() => {
+    if (!waiting) return;
+    if (d.screenshotAt && d.screenshotAt !== baseline.current) {
+      setWaiting(false);
+      return;
+    }
+    const t = setInterval(() => {
+      if (Date.now() > deadline.current) {
+        setWaiting(false);
+        toast('Screenshot not received yet — the screen may be offline', 'info');
+      } else void reload();
+    }, 3000);
+    return () => clearInterval(t);
+  }, [waiting, d.screenshotAt, reload, toast]);
+
+  const capture = async () => {
+    try {
+      baseline.current = d.screenshotAt;
+      deadline.current = Date.now() + 90_000;
+      await api.sendCommand(d.id, 'screenshot');
+      setWaiting(true);
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    }
+  };
+
+  return (
+    <Card
+      title="Screenshot"
+      actions={canEdit && (
+        <button className="btn btn-sm" onClick={capture} disabled={waiting}>{waiting ? 'Waiting for screen…' : 'Capture now'}</button>
+      )}
+    >
+      {d.screenshotUrl ? (
+        <a href={d.screenshotUrl} target="_blank" rel="noreferrer">
+          <img className="screenshot" src={d.screenshotUrl} alt={`Screenshot of ${d.name}`} />
+        </a>
+      ) : (
+        <div className="screenshot screenshot-empty">No screenshot yet</div>
+      )}
+      <p className="muted small">{d.screenshotAt ? `Taken ${formatDateTime(d.screenshotAt)}` : ''}</p>
+    </Card>
+  );
+}
+
+function UpdateAppButton({ onSend }: { onSend: (releaseId: number | null) => Promise<void> }) {
+  const releases = useAsync(() => api.releases(), []);
+  const [releaseId, setReleaseId] = useState<number | null>(null);
+  const ready = (releases.data?.items ?? []).filter((r) => r.status === 'ready');
+  return (
+    <ConfirmButton
+      title="Update player app?"
+      confirmLabel="Install update"
+      onConfirm={() => onSend(releaseId)}
+      message={
+        <>
+          The app downloads and silently installs the APK, then restarts.
+          <select className="input mt" value={releaseId ?? ''} onChange={(e) => setReleaseId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Latest release</option>
+            {ready.map((r) => (
+              <option key={r.id} value={r.id}>{r.versionName} (code {r.versionCode})</option>
+            ))}
+          </select>
+        </>
+      }
+    >
+      Update app
+    </ConfirmButton>
+  );
+}
+
+function HealthChart({ device: d }: { device: DeviceDetail }) {
+  const points = [...d.heartbeats]
+    .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))
+    .map((h) => ({
+      time: new Date(h.receivedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+      freeMb: h.freeStorageMb,
+      rssi: h.wifiRssi,
+    }));
+  if (points.length < 2) return null;
+  return (
+    <Card title="Health (last heartbeats)">
+      <div className="chart">
+        <ResponsiveContainer width="100%" height={220}>
+          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <XAxis dataKey="time" fontSize={11} />
+            <YAxis yAxisId="mb" fontSize={11} width={50} />
+            <YAxis yAxisId="rssi" orientation="right" fontSize={11} width={40} domain={[-100, -20]} />
+            <Tooltip />
+            <Legend />
+            <Line yAxisId="mb" type="monotone" dataKey="freeMb" name="Free storage (MB)" stroke="var(--primary)" dot={false} />
+            <Line yAxisId="rssi" type="monotone" dataKey="rssi" name="Wi-Fi (dBm)" stroke="var(--ok)" dot={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}
+
+function SettingsCard({ device: d, reload }: { device: DeviceDetail; reload: () => Promise<void> }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { lookups } = useLookups();
+  const { busy, error, run } = useAction();
+  const [name, setName] = useState(d.name);
+  const [venueId, setVenueId] = useState(d.venueId);
+  const [groupId, setGroupId] = useState(d.groupId);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await run(() => api.updateDevice(d.id, { name: name.trim(), venueId, groupId }));
+    if (r) {
+      toast('Screen saved');
+      await reload();
+    }
+  };
+
+  const toggleDisabled = async () => {
+    await api.updateDevice(d.id, { status: d.status === 'disabled' ? 'active' : 'disabled' });
+    await reload();
+  };
+
+  const [sound, setSound] = useState(d.soundEnabled);
+  const toggleSound = async (on: boolean) => {
+    setSound(on);
+    try {
+      await api.updateDevice(d.id, { soundEnabled: on });
+      toast(on ? 'Sound on — the screen updates within ~30 s' : 'Sound off — the screen updates within ~30 s');
+      await reload();
+    } catch {
+      setSound(!on);
+      toast('Could not change sound');
+    }
+  };
+
+  return (
+    <Card title="Settings">
+      <form className="form" onSubmit={save}>
+        {error && <div className="alert alert-error">{error}</div>}
+        <label className="switch-row">
+          <input type="checkbox" className="switch" checked={sound} onChange={(e) => toggleSound(e.target.checked)} />
+          <span><strong>{sound ? '🔊 Sound on' : '🔇 Sound off'}</strong> <span className="small">— video ads on this screen play {sound ? 'with' : 'without'} audio</span></span>
+        </label>
+        <Field label="Name"><input className="input" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Venue"><IdSelect options={lookups.venues} value={venueId} onChange={setVenueId} /></Field>
+        <Field label="Group"><IdSelect options={lookups.groups} value={groupId} onChange={setGroupId} /></Field>
+        <div className="form-actions">
+          {d.status !== 'pending' && (
+            <ConfirmButton
+              title={d.status === 'disabled' ? 'Enable screen?' : 'Disable screen?'}
+              message={d.status === 'disabled' ? 'The screen will sync again.' : 'The screen keeps playing cached content but stops receiving updates.'}
+              onConfirm={toggleDisabled}
+            >
+              {d.status === 'disabled' ? 'Enable' : 'Disable'}
+            </ConfirmButton>
+          )}
+          <ConfirmButton
+            danger
+            title="Delete screen?"
+            message="The device token is revoked. The screen must be paired again."
+            confirmLabel="Delete"
+            onConfirm={async () => {
+              await api.deleteDevice(d.id);
+              toast('Screen deleted');
+              navigate('/screens');
+            }}
+          >
+            Delete
+          </ConfirmButton>
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+const adLengthMs = (ad: Ad) => (ad.type === 'video' ? ad.durationMs ?? 0 : ad.defaultDurationMs);
+
+/** What this screen plays right now: the loop built from the ads that target it (same logic as the players). */
+function LoopCard({ device: d, reload }: { device: DeviceDetail; reload: () => Promise<void> }) {
+  const { lookups } = useLookups();
+  const timezone = lookups.venues.find((v) => v.id === d.venueId)?.timezone ?? 'UTC';
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const { loop, inactive } = useMemo(() => {
+    const now = nowParts(new Date(), timezone);
+    const rot = d.ads.filter((ad) => ad.run).map((ad) => ({ ...ad.run, adId: ad.id, ad }));
+    const active = rot.filter((r) => isActive(r, now));
+    return {
+      loop: buildLoop(active).map((r) => r.ad),
+      inactive: rot.filter((r) => !active.includes(r)).map((r) => r.ad),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.ads, timezone, tick]);
+
+  const totalMs = loop.reduce((sum, ad) => sum + adLengthMs(ad), 0);
+
+  return (
+    <Card title="Ads in this screen's loop" actions={<ChooseAdsButton device={d} onSaved={reload} />}>
+      {!d.ads.length ? (
+        <p className="muted">No ads are playing on this screen. Click <strong>Choose ads</strong> to pick which ads play here.</p>
+      ) : (
+        <>
+          <p className="muted small">
+            Right now ({timezone}): {loop.length ? <>{loop.length} plays per loop · loop length <strong>{formatDuration(totalMs)}</strong></> : 'nothing scheduled — the screen shows its idle screen.'}
+          </p>
+          {!!loop.length && (
+            <ol className="loop-list">
+              {loop.map((ad, i) => (
+                <li key={i} className={`loop-item ${ad.id === d.currentAdId && loop.findIndex((x) => x.id === ad.id) === i ? 'now' : ''}`}>
+                  <AdLink ad={ad} className="grow ellipsis strong" />
+                  <span className="muted small nowrap">P{ad.run.priority} · {formatDuration(adLengthMs(ad))}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!!inactive.length && (
+            <>
+              <h3 className="subhead">Targeted, but not on right now</h3>
+              <ul className="list">
+                {inactive.map((ad) => (
+                  <li key={ad.id} className="list-row">
+                    <div className="grow">
+                      <AdLink ad={ad} className="strong" />
+                      <div className="muted small">
+                        {whenSummary(ad.run)}
+                        {formatDateRange(ad.run.startDate, ad.run.endDate) ? ` · ${formatDateRange(ad.run.startDate, ad.run.endDate)}` : ''}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** Does the ad's targeting include this screen (all screens, its group, or directly)? */
+const targetsScreen = (ad: Ad, d: { id: number; groupId: number | null }) =>
+  ad.run.targetAll || ad.run.deviceIds.includes(d.id) || (d.groupId != null && ad.run.groupIds.includes(d.groupId));
+
+/**
+ * Pick exactly which ads play on this screen. Ticking adds the screen to the ad's targets (and sets a paused ad
+ * to Playing). Unticking an ad that targets "All screens" or a group turns it into an explicit list of the
+ * other screens, so it keeps playing everywhere else.
+ */
+function ChooseAdsButton({ device: d, onSaved }: { device: DeviceDetail; onSaved: () => Promise<void> }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [ads, setAds] = useState<Ad[] | null>(null);
+  const [screens, setScreens] = useState<{ id: number; groupId: number | null }[]>([]);
+  const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (user?.role === 'viewer') return null;
+
+  const openPicker = async () => {
+    setOpen(true);
+    setError(null);
+    setAds(null);
+    try {
+      const [a, s] = await Promise.all([api.ads({ status: 'ready' }), api.devices()]);
+      const ready = a.items.filter((x) => x.status === 'ready');
+      setAds(ready);
+      setScreens(s.items.filter((x) => x.status !== 'pending').map((x) => ({ id: x.id, groupId: x.groupId })));
+      setChecked(new Set(ready.filter((x) => targetsScreen(x, d) && x.run.active).map((x) => x.id)));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  const toggle = (id: number) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const runFor = (ad: Ad, on: boolean): Partial<Ad['run']> | null => {
+    const wasOn = targetsScreen(ad, d) && ad.run.active;
+    if (on === wasOn) return null;
+    if (on) {
+      return targetsScreen(ad, d)
+        ? { active: true }
+        : { active: true, deviceIds: [...ad.run.deviceIds, d.id] };
+    }
+    // Remove this screen, keep every other screen the ad currently reaches.
+    const others = ad.run.targetAll
+      ? screens.filter((s) => s.id !== d.id).map((s) => s.id)
+      : [...new Set([...ad.run.deviceIds, ...screens.filter((s) => s.groupId != null && ad.run.groupIds.includes(s.groupId)).map((s) => s.id)])].filter((id) => id !== d.id);
+    return others.length ? { targetAll: false, groupIds: [], deviceIds: others } : { active: false };
+  };
+
+  const save = async () => {
+    if (!ads) return;
+    setBusy(true);
+    setError(null);
+    try {
+      let changed = 0;
+      for (const ad of ads) {
+        const run = runFor(ad, checked.has(ad.id));
+        if (run) {
+          await api.updateAd(ad.id, { run });
+          changed++;
+        }
+      }
+      setOpen(false);
+      toast(changed ? `Updated ${changed} ad${changed > 1 ? 's' : ''} — the screen updates within ~30 s` : 'No changes');
+      await onSaved();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const groups = new Map<string, Ad[]>();
+  for (const ad of ads ?? []) {
+    const k = ad.advertiserName ?? 'Unassigned';
+    groups.set(k, [...(groups.get(k) ?? []), ad]);
+  }
+
+  return (
+    <>
+      <button className="btn btn-sm btn-primary" onClick={openPicker}>Choose ads</button>
+      {open && (
+        <Modal
+          title={`Ads on ${d.name}`}
+          onClose={() => !busy && setOpen(false)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+              <button className="btn btn-primary" onClick={save} disabled={busy || !ads}>{busy ? 'Saving…' : 'Save'}</button>
+            </>
+          }
+        >
+          {error && <div className="alert alert-error">{error}</div>}
+          {!ads ? (
+            <Loading />
+          ) : !ads.length ? (
+            <p className="muted">No ads yet. Add one from an <Link to="/advertisers">advertiser</Link>.</p>
+          ) : (
+            <>
+              <p className="muted small">Ticked ads play on this screen. Other screens are not affected.</p>
+              {[...groups.entries()].map(([name, list]) => (
+                <div key={name} className="pick-group">
+                  <h3 className="subhead">{name}</h3>
+                  {list.map((ad) => (
+                    <label key={ad.id} className="check-row">
+                      <input type="checkbox" checked={checked.has(ad.id)} onChange={() => toggle(ad.id)} />
+                      <span className="grow">
+                        {ad.title} <span className="muted small">· {ad.type === 'video' ? 'video' : 'photo'}{!ad.run.active ? ' · paused (ticking sets it to Playing)' : ''}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** Ad title linking to its advertiser's page (where the ad is edited). */
+function AdLink({ ad, className }: { ad: Ad; className?: string }) {
+  return ad.advertiserId ? (
+    <Link className={className} to={`/advertisers/${ad.advertiserId}`}>{ad.title}</Link>
+  ) : (
+    <span className={className}>{ad.title}</span>
+  );
+}

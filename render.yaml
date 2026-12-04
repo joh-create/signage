@@ -1,0 +1,64 @@
+# Render Blueprint: Dashboard → New → Blueprint → pick this repo.
+# Values marked sync: false are asked for when the Blueprint is created (they are never stored in git).
+services:
+  - type: web
+    name: signage
+    runtime: docker
+    plan: free
+    dockerfilePath: ./render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    domains:
+      - signage.elbharat.com
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CORS_ORIGINS
+        value: https://signage.elbharat.com
+      - key: PUBLIC_BASE_URL
+        value: https://signage.elbharat.com
+      - key: JWT_SECRET
+        generateValue: true
+
+      # --- MySQL on Aiven (free plan). Copy from the Aiven service "Overview" page. ---
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: defaultdb
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_CA
+        sync: false
+
+      # --- Media on Cloudflare R2 (S3-compatible). ---
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        value: signage-media
+      - key: S3_ENDPOINT
+        sync: false # https://<account-id>.r2.cloudflarestorage.com
+      - key: S3_FORCE_PATH_STYLE
+        value: "true"
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+      # --- First admin login (password: 12+ characters). ---
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

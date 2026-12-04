@@ -1,0 +1,94 @@
+# Local development stack: MySQL + MinIO (S3-compatible) + backend API.
+#   docker compose up --build
+# API:        http://localhost:4000/api/v1   (Swagger UI at http://localhost:4000/docs)
+# MinIO UI:   http://localhost:9001          (minioadmin / minioadmin)
+#
+# Real screens on your LAN must reach MinIO for media downloads, so set
+# PUBLIC_S3_ENDPOINT=http://<your-lan-ip>:9000 before `docker compose up` when testing on hardware.
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: signage
+      MYSQL_USER: signage
+      MYSQL_PASSWORD: signage
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-usignage", "-psignage"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin &&
+      mc mb --ignore-existing local/signage-media &&
+      echo 'bucket ready'
+      "
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: signage
+      DB_PASSWORD: signage
+      DB_NAME: signage
+      JWT_SECRET: dev-only-change-me-please-0123456789
+      CORS_ORIGINS: http://localhost:5173
+      S3_REGION: us-east-1
+      S3_BUCKET: signage-media
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${PUBLIC_S3_ENDPOINT:-http://localhost:9000}
+      S3_FORCE_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: admin12345
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports:
+      - "4000:4000"
+    command: sh -c "node scripts/migrate.js && node scripts/seed.js && node src/server.js"
+
+volumes:
+  mysql-data:
+  minio-data:

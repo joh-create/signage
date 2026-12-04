@@ -1,0 +1,823 @@
+openapi: 3.0.3
+info:
+  title: Signage Ad Network API
+  version: 1.0.0
+  description: |
+    Admin API (JWT) for the dashboard and Device API (device token) for Android players.
+    Contract source of truth: docs/architecture.md. All timestamps are ISO-8601 UTC; dates YYYY-MM-DD; times HH:MM.
+servers:
+  - url: /api/v1
+security:
+  - adminJwt: []
+
+tags:
+  - name: Auth
+  - name: Venues
+  - name: Groups
+  - name: Devices
+  - name: Ads
+  - name: Advertisers
+  - name: Campaigns
+  - name: Reports
+  - name: App releases
+  - name: Device API
+
+components:
+  securitySchemes:
+    adminJwt: { type: http, scheme: bearer, bearerFormat: JWT }
+    deviceToken: { type: http, scheme: bearer }
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer } }
+
+  responses:
+    NoContent: { description: Deleted }
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, enum: [bad_request, validation_error, unauthorized, forbidden, not_found, conflict, rate_limited, internal] }
+            message: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [admin, viewer] }
+    Venue:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        timezone: { type: string, example: Asia/Kolkata }
+        deviceCount: { type: integer }
+    VenueInput:
+      type: object
+      required: [name, timezone]
+      properties:
+        name: { type: string }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        timezone: { type: string }
+    Group:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        deviceCount: { type: integer }
+    GroupInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+    Device:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        status: { type: string, enum: [pending, active, disabled] }
+        online: { type: boolean }
+        venueId: { type: integer, nullable: true }
+        venueName: { type: string, nullable: true }
+        groupId: { type: integer, nullable: true }
+        groupName: { type: string, nullable: true }
+        model: { type: string, nullable: true }
+        osVersion: { type: string, nullable: true }
+        appVersion: { type: string, nullable: true }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        currentAdId: { type: integer, nullable: true }
+        currentAdTitle: { type: string, nullable: true }
+        uptimeSec: { type: integer, nullable: true }
+        freeStorageMb: { type: integer, nullable: true }
+        totalStorageMb: { type: integer, nullable: true }
+        wifiSsid: { type: string, nullable: true }
+        wifiRssi: { type: integer, nullable: true }
+        lastError: { type: string, nullable: true }
+        screenshotUrl: { type: string, nullable: true }
+        screenshotAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    DeviceDetail:
+      allOf:
+        - $ref: '#/components/schemas/Device'
+        - type: object
+          properties:
+            heartbeats: { type: array, items: { $ref: '#/components/schemas/Heartbeat' } }
+            commands: { type: array, items: { $ref: '#/components/schemas/Command' } }
+            ads: { type: array, items: { $ref: '#/components/schemas/Ad' }, description: Active ready ads targeting this screen }
+    Heartbeat:
+      type: object
+      properties:
+        id: { type: integer }
+        receivedAt: { type: string, format: date-time }
+        appVersion: { type: string, nullable: true }
+        uptimeSec: { type: integer, nullable: true }
+        freeStorageMb: { type: integer, nullable: true }
+        totalStorageMb: { type: integer, nullable: true }
+        currentAdId: { type: integer, nullable: true }
+        wifiSsid: { type: string, nullable: true }
+        wifiRssi: { type: integer, nullable: true }
+        lastError: { type: string, nullable: true }
+    CommandType:
+      type: string
+      enum: [refresh_playlist, restart_app, reboot, clear_cache, screenshot, update_app]
+    Command:
+      type: object
+      properties:
+        id: { type: integer }
+        deviceId: { type: integer }
+        type: { $ref: '#/components/schemas/CommandType' }
+        payload: { type: object, nullable: true }
+        status: { type: string, enum: [pending, sent, done, failed, expired] }
+        result: { type: object, nullable: true }
+        createdAt: { type: string, format: date-time }
+        sentAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+    CommandInput:
+      type: object
+      required: [type]
+      properties:
+        type: { $ref: '#/components/schemas/CommandType' }
+        payload: { type: object, nullable: true, description: 'update_app: {releaseId?} (omitted = latest ready release)' }
+    Ad:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        type: { type: string, enum: [video, image] }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        sha256: { type: string, nullable: true }
+        durationMs: { type: integer, nullable: true }
+        width: { type: integer, nullable: true }
+        height: { type: integer, nullable: true }
+        defaultDurationMs: { type: integer }
+        tags: { type: array, items: { type: string } }
+        advertiserId: { type: integer, nullable: true }
+        advertiserName: { type: string, nullable: true }
+        campaignId: { type: integer, nullable: true }
+        campaignName: { type: string, nullable: true }
+        status: { type: string, enum: [uploading, ready, archived] }
+        run: { $ref: '#/components/schemas/AdRun' }
+        url: { type: string, nullable: true, description: Signed preview URL (1 h) when ready }
+        createdAt: { type: string, format: date-time }
+    AdRun:
+      type: object
+      description: Run rules. Every screen builds its loop from the ads that target it.
+      properties:
+        active: { type: boolean, description: 'live / paused (new uploads: true)' }
+        priority: { type: integer, minimum: 1, maximum: 10, description: 'higher plays earlier within a round; default 5' }
+        playsPerLoop: { type: integer, minimum: 1, maximum: 10, description: 'frequency: times per loop, spread evenly' }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        days: { type: array, items: { type: integer, minimum: 1, maximum: 7 }, description: '1=Mon..7=Sun' }
+        startTime: { type: string, nullable: true, example: '06:00', description: 'both null = all day; end < start crosses midnight' }
+        endTime: { type: string, nullable: true, example: '10:00' }
+        targetAll: { type: boolean }
+        groupIds: { type: array, items: { type: integer } }
+        deviceIds: { type: array, items: { type: integer } }
+    UploadUrl:
+      type: object
+      properties:
+        uploadUrl: { type: string }
+        headers: { type: object, additionalProperties: { type: string } }
+    Advertiser:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        contactName: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        adCount: { type: integer }
+    AdvertiserInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        contactName: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+    Campaign:
+      type: object
+      properties:
+        id: { type: integer }
+        advertiserId: { type: integer }
+        advertiserName: { type: string }
+        name: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        status: { type: string, enum: [active, paused, ended] }
+        notes: { type: string, nullable: true }
+        adCount: { type: integer }
+    CampaignInput:
+      type: object
+      required: [advertiserId, name, startDate, endDate]
+      properties:
+        advertiserId: { type: integer }
+        name: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        status: { type: string, enum: [active, paused, ended] }
+        notes: { type: string, nullable: true }
+    AppRelease:
+      type: object
+      properties:
+        id: { type: integer }
+        versionCode: { type: integer }
+        versionName: { type: string }
+        sizeBytes: { type: integer }
+        sha256: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        status: { type: string, enum: [uploading, ready] }
+        createdAt: { type: string, format: date-time }
+    ReportRow:
+      type: object
+      properties:
+        key: { oneOf: [{ type: integer }, { type: string }] }
+        label: { type: string }
+        plays: { type: integer }
+        durationMs: { type: integer }
+    Manifest:
+      type: object
+      properties:
+        version: { type: string }
+        generatedAt: { type: string, format: date-time }
+        timezone: { type: string }
+        ads:
+          type: array
+          items:
+            type: object
+            properties:
+              adId: { type: integer }
+              title: { type: string }
+              type: { type: string, enum: [image, video] }
+              mimeType: { type: string }
+              url: { type: string }
+              sha256: { type: string }
+              sizeBytes: { type: integer }
+              durationMs: { type: integer, description: 'image: display time; video: natural length (play to end)' }
+              priority: { type: integer }
+              playsPerLoop: { type: integer }
+              days: { type: array, items: { type: integer } }
+              startTime: { type: string, nullable: true }
+              endTime: { type: string, nullable: true }
+              startDate: { type: string, nullable: true, description: 'run dates intersected with campaign dates' }
+              endDate: { type: string, nullable: true }
+        settings:
+          type: object
+          properties:
+            heartbeatSec: { type: integer }
+            commandPollSec: { type: integer }
+            manifestPollSec: { type: integer }
+    DeviceCommands:
+      type: object
+      properties:
+        manifestVersion: { type: string }
+        commands:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              type: { $ref: '#/components/schemas/CommandType' }
+              payload: { type: object, nullable: true }
+
+paths:
+  # ---------------- Auth ----------------
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { token: { type: string }, user: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } }
+
+  # ---------------- Venues ----------------
+  /venues:
+    get:
+      tags: [Venues]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Venue' } } } } } } }
+    post:
+      tags: [Venues]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VenueInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Venue' } } } }
+  /venues/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Venues]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Venue' } } } } }
+    patch:
+      tags: [Venues]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/VenueInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Venue' } } } } }
+    delete:
+      tags: [Venues]
+      responses: { '204': { $ref: '#/components/responses/NoContent' }, '409': { $ref: '#/components/responses/Error' } }
+
+  # ---------------- Groups ----------------
+  /groups:
+    get:
+      tags: [Groups]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Group' } } } } } } }
+    post:
+      tags: [Groups]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GroupInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } } }
+  /groups/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Groups]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } } }
+    patch:
+      tags: [Groups]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/GroupInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } } }
+    delete:
+      tags: [Groups]
+      responses: { '204': { $ref: '#/components/responses/NoContent' } }
+
+  # ---------------- Devices ----------------
+  /devices:
+    get:
+      tags: [Devices]
+      parameters:
+        - { name: venueId, in: query, schema: { type: integer } }
+        - { name: groupId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [online, offline, pending, disabled] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Device' } } } } } } }
+  /devices/claim:
+    post:
+      tags: [Devices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pairingCode, name]
+              properties:
+                pairingCode: { type: string }
+                name: { type: string }
+                venueId: { type: integer, nullable: true }
+                groupId: { type: integer, nullable: true }
+      responses:
+        '201': { description: Claimed, content: { application/json: { schema: { $ref: '#/components/schemas/Device' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /devices/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Devices]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceDetail' } } } } }
+    patch:
+      tags: [Devices]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                venueId: { type: integer, nullable: true }
+                groupId: { type: integer, nullable: true }
+                status: { type: string, enum: [active, disabled] }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Device' } } } } }
+    delete:
+      tags: [Devices]
+      responses: { '204': { $ref: '#/components/responses/NoContent' } }
+  /devices/{id}/commands:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Devices]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Command' } } } } } } }
+    post:
+      tags: [Devices]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CommandInput' } } } }
+      responses:
+        '201': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/Command' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /commands/bulk:
+    post:
+      tags: [Devices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommandInput'
+                - type: object
+                  required: [deviceIds]
+                  properties: { deviceIds: { type: array, items: { type: integer } } }
+      responses:
+        '201': { description: Queued, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Command' } } } } } } }
+  /dashboard/summary:
+    get:
+      tags: [Devices]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: object
+                    properties: { total: { type: integer }, online: { type: integer }, offline: { type: integer }, pending: { type: integer } }
+                  playsToday: { type: integer }
+                  adsReady: { type: integer }
+
+  # ---------------- Ads ----------------
+  /ads:
+    get:
+      tags: [Ads]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string, enum: [video, image] } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: advertiserId, in: query, schema: { type: integer } }
+        - { name: campaignId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [uploading, ready, archived] }, description: 'default: all except archived' }
+        - { name: active, in: query, schema: { type: string, enum: ['true', 'false'] } }
+        - { name: deviceId, in: query, schema: { type: integer }, description: 'ads targeting this screen (all / its group / directly)' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Ad' } } } } } } }
+  /ads/upload-url:
+    post:
+      tags: [Ads]
+      description: Creates an ad in `uploading` state and returns a presigned S3 PUT URL. PUT the file with the returned headers, then call /ads/{id}/complete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, mimeType, sizeBytes]
+              properties:
+                filename: { type: string }
+                mimeType: { type: string, enum: [video/mp4, image/jpeg, image/png, image/webp] }
+                sizeBytes: { type: integer }
+                title: { type: string }
+                advertiserId: { type: integer, nullable: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/UploadUrl'
+                  - type: object
+                    properties: { adId: { type: integer } }
+  /ads/{id}/complete:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Ads]
+      description: Server streams the object to compute SHA-256 and size, then marks the ad ready. Optional title, advertiserId, defaultDurationMs and run (partial, merged with defaults, same validation as PATCH) are saved in the same transaction, so the ad is never live before its settings apply.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                durationMs: { type: integer, nullable: true, description: Video length (from <video> metadata) }
+                width: { type: integer, nullable: true }
+                height: { type: integer, nullable: true }
+                title: { type: string }
+                advertiserId: { type: integer, nullable: true }
+                defaultDurationMs: { type: integer, minimum: 1000, maximum: 3600000 }
+                run: { $ref: "#/components/schemas/AdRun" }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ad' } } } } }
+  /ads/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Ads]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ad' } } } } }
+    patch:
+      tags: [Ads]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                advertiserId: { type: integer, nullable: true }
+                tags: { type: array, items: { type: string } }
+                advertiserId: { type: integer, nullable: true }
+                campaignId: { type: integer, nullable: true }
+                defaultDurationMs: { type: integer }
+                run: { $ref: '#/components/schemas/AdRun' }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ad' } } } } }
+    delete:
+      tags: [Ads]
+      description: Archives the ad (also pauses it).
+      responses: { '204': { $ref: '#/components/responses/NoContent' } }
+  /tags:
+    get:
+      tags: [Ads]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: string } } } } } } }
+
+  /advertisers:
+    get:
+      tags: [Advertisers]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Advertiser' } } } } } } }
+    post:
+      tags: [Advertisers]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertiserInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Advertiser' } } } } }
+  /advertisers/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Advertisers]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Advertiser' } } } } }
+    patch:
+      tags: [Advertisers]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/AdvertiserInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Advertiser' } } } } }
+    delete:
+      tags: [Advertisers]
+      responses: { '204': { $ref: '#/components/responses/NoContent' }, '409': { $ref: '#/components/responses/Error' } }
+  /campaigns:
+    get:
+      tags: [Campaigns]
+      parameters: [{ name: advertiserId, in: query, schema: { type: integer } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Campaign' } } } } } } }
+    post:
+      tags: [Campaigns]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CampaignInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } } }
+  /campaigns/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Campaigns]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } } }
+    patch:
+      tags: [Campaigns]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/CampaignInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } } }
+    delete:
+      tags: [Campaigns]
+      responses: { '204': { $ref: '#/components/responses/NoContent' }, '409': { $ref: '#/components/responses/Error' } }
+
+  # ---------------- Reports ----------------
+  /reports/plays:
+    get:
+      tags: [Reports]
+      parameters: &reportParams
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: groupBy, in: query, schema: { type: string, enum: [ad, device, day, venue] }, description: 'JSON default: day' }
+        - { name: adId, in: query, schema: { type: integer } }
+        - { name: deviceId, in: query, schema: { type: integer } }
+        - { name: venueId, in: query, schema: { type: integer } }
+        - { name: advertiserId, in: query, schema: { type: integer } }
+        - { name: campaignId, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { $ref: '#/components/schemas/ReportRow' } }
+                  totals: { type: object, properties: { plays: { type: integer }, durationMs: { type: integer } } }
+  /reports/plays.csv:
+    get:
+      tags: [Reports]
+      description: Without groupBy returns raw play rows (startedAt,device,venue,ad,advertiser,campaign,durationMs,completed).
+      parameters: *reportParams
+      responses:
+        '200': { description: CSV file, content: { text/csv: { schema: { type: string } } } }
+
+  # ---------------- App releases ----------------
+  /app-releases:
+    get:
+      tags: [App releases]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/AppRelease' } } } } } } }
+  /app-releases/upload-url:
+    post:
+      tags: [App releases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionCode, versionName, sizeBytes]
+              properties:
+                versionCode: { type: integer }
+                versionName: { type: string }
+                sizeBytes: { type: integer }
+                notes: { type: string, nullable: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/UploadUrl'
+                  - type: object
+                    properties: { releaseId: { type: integer } }
+  /app-releases/{id}/complete:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [App releases]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AppRelease' } } } } }
+
+  # ---------------- Device API ----------------
+  /device/register:
+    post:
+      tags: [Device API]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hardwareId]
+              properties:
+                hardwareId: { type: string }
+                model: { type: string }
+                osVersion: { type: string }
+                appVersion: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pairingCode: { type: string, example: K7MPQ3 }
+                  registrationSecret: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '429': { $ref: '#/components/responses/Error' }
+  /device/register/poll:
+    post:
+      tags: [Device API]
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [registrationSecret], properties: { registrationSecret: { type: string } } } } }
+      responses:
+        '200':
+          description: Pending or claimed (token is returned exactly once)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [pending, claimed] }
+                  deviceId: { type: integer }
+                  deviceToken: { type: string }
+        '404': { description: Unknown or expired registration — call /device/register again }
+  /device/manifest:
+    get:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      parameters: [{ name: If-None-Match, in: header, schema: { type: string } }]
+      responses:
+        '200': { description: OK (ETag header = version), content: { application/json: { schema: { $ref: '#/components/schemas/Manifest' } } } }
+        '304': { description: Not modified }
+        '401': { description: Unknown token — wipe token and re-register }
+        '403': { description: Device disabled — keep playing cached content }
+  /device/heartbeat:
+    post:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appVersion: { type: string, nullable: true }
+                uptimeSec: { type: integer, nullable: true }
+                freeStorageMb: { type: integer, nullable: true }
+                totalStorageMb: { type: integer, nullable: true }
+                currentAdId: { type: integer, nullable: true }
+                wifiSsid: { type: string, nullable: true }
+                wifiRssi: { type: integer, nullable: true }
+                lastError: { type: string, nullable: true }
+                manifestVersion: { type: string, nullable: true }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCommands' } } } }
+  /device/commands:
+    get:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCommands' } } } }
+  /device/commands/{id}/result:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [done, failed] }
+                result: { type: object, nullable: true }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } } }
+  /device/play-logs:
+    post:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      description: Idempotent on log id. Max 500 per request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [logs]
+              properties:
+                logs:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [id, adId, startedAt, durationMs, completed]
+                    properties:
+                      id: { type: string, format: uuid }
+                      adId: { type: integer }
+                      startedAt: { type: string, format: date-time }
+                      durationMs: { type: integer }
+                      completed: { type: boolean }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { accepted: { type: integer } } } } } }
+  /device/screenshot:
+    post:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content: { image/jpeg: { schema: { type: string, format: binary } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } } }
+  /device/app-update:
+    get:
+      tags: [Device API]
+      security: [{ deviceToken: [] }]
+      parameters: [{ name: releaseId, in: query, schema: { type: integer } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versionCode: { type: integer }
+                  versionName: { type: string }
+                  url: { type: string }
+                  sha256: { type: string }
+                  sizeBytes: { type: integer }
+        '404': { description: No ready release }

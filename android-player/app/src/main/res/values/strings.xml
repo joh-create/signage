@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Signage Player</string>
+    <string name="pairing_title">Pair this screen</string>
+    <string name="pairing_hint">In the dashboard open Screens → Add screen and enter this code</string>
+    <string name="pairing_badge">Pair code: %1$s</string>
+    <string name="connecting">Connecting…</string>
+    <string name="waiting_for_content">Waiting for content</string>
+    <string name="admin_title">Administrator</string>
+    <string name="pin_hint">PIN</string>
+    <string name="service_running">Player running</string>
+    <string name="autostart_title">Start automatically</string>
+    <string name="autostart_message">To start playing by itself when the TV turns on, allow \"Display over other apps\" for Signage Player on the next screen, then press Back.</string>
+    <string name="autostart_open">Open settings</string>
+    <string name="autostart_later">Later</string>
+
+    <string name="admin_status">Status</string>
+    <string name="admin_server">Server URL</string>
+    <string name="admin_save_server">Save server</string>
+    <string name="admin_wifi">Wi-Fi</string>
+    <string name="admin_wifi_ssid">Network name (SSID)</string>
+    <string name="admin_wifi_password">Password</string>
+    <string name="admin_wifi_save">Save &amp; connect</string>
+    <string name="admin_actions">Actions</string>
+    <string name="admin_sync">Sync now</string>
+    <string name="admin_reregister">Re-register screen</string>
+    <string name="admin_restart">Restart player</string>
+    <string name="admin_pause_kiosk">Pause kiosk (30 min maintenance)</string>
+    <string name="admin_resume_kiosk">Resume kiosk</string>
+    <string name="admin_decommission">Remove device owner (decommission)</string>
+    <string name="admin_new_pin">New PIN (4–8 digits)</string>
+    <string name="admin_change_pin">Change PIN</string>
+    <string name="admin_close">Close</string>
+</resources>

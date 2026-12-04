@@ -1,0 +1,102 @@
+// Mirrors docs/architecture.md + docs/rotation-v2.md — keep in sync.
+
+export type Role = 'admin' | 'viewer';
+export interface User { id: number; email: string; name: string; role: Role }
+
+export interface Venue {
+  id: number; name: string; address: string | null; city: string | null; timezone: string; deviceCount: number;
+}
+
+export interface Group { id: number; name: string; deviceCount: number }
+
+export type DeviceStatus = 'pending' | 'active' | 'disabled';
+
+export interface Device {
+  id: number; name: string; status: DeviceStatus; online: boolean;
+  soundEnabled: boolean;
+  venueId: number | null; venueName: string | null;
+  groupId: number | null; groupName: string | null;
+  model: string | null; osVersion: string | null; appVersion: string | null;
+  lastSeenAt: string | null;
+  currentAdId: number | null; currentAdTitle: string | null;
+  uptimeSec: number | null; freeStorageMb: number | null; totalStorageMb: number | null;
+  wifiSsid: string | null; wifiRssi: number | null; lastError: string | null;
+  screenshotUrl: string | null; screenshotAt: string | null; createdAt: string;
+}
+
+export interface Heartbeat {
+  id: number; receivedAt: string; appVersion: string | null; uptimeSec: number | null;
+  freeStorageMb: number | null; totalStorageMb: number | null; currentAdId: number | null;
+  wifiSsid: string | null; wifiRssi: number | null; lastError: string | null;
+}
+
+export type CommandType = 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app';
+export type CommandStatus = 'pending' | 'sent' | 'done' | 'failed' | 'expired';
+
+export interface Command {
+  id: number; deviceId: number; type: CommandType; payload: Record<string, unknown> | null;
+  status: CommandStatus; result: Record<string, unknown> | null;
+  createdAt: string; sentAt: string | null; completedAt: string | null;
+}
+
+export interface DeviceDetail extends Device {
+  heartbeats: Heartbeat[]; commands: Command[];
+  /** Ads targeting this screen (active and ready). */
+  ads: Ad[];
+}
+
+export type AdType = 'video' | 'image';
+export type AdStatus = 'uploading' | 'ready' | 'archived';
+
+export interface Ad {
+  id: number; title: string; type: AdType; mimeType: string; sizeBytes: number; sha256: string | null;
+  durationMs: number | null; width: number | null; height: number | null; defaultDurationMs: number;
+  tags: string[]; advertiserId: number | null; advertiserName: string | null;
+  campaignId: number | null; campaignName: string | null;
+  status: AdStatus; url: string | null; createdAt: string;
+  run: AdRun;
+}
+
+/** Per-ad run rules (docs/rotation-v2.md). */
+export interface AdRun {
+  active: boolean;
+  /** 1..10, higher plays earlier in each round of the loop. */
+  priority: number;
+  /** 1..10, times the ad appears in one loop. */
+  playsPerLoop: number;
+  startDate: string | null;
+  endDate: string | null;
+  /** ISO weekdays, 1 = Mon … 7 = Sun. */
+  days: number[];
+  startTime: string | null;
+  endTime: string | null;
+  targetAll: boolean;
+  groupIds: number[];
+  deviceIds: number[];
+}
+
+export interface Advertiser {
+  id: number; name: string; contactName: string | null; email: string | null; phone: string | null;
+  notes: string | null; adCount: number;
+}
+
+
+export interface AppRelease {
+  id: number; versionCode: number; versionName: string; sizeBytes: number; sha256: string | null;
+  notes: string | null; status: 'uploading' | 'ready'; createdAt: string;
+}
+
+export type ReportGroupBy = 'ad' | 'device' | 'day' | 'venue';
+export interface ReportRow { key: string | number; label: string; plays: number; durationMs: number }
+export interface ReportResult { rows: ReportRow[]; totals: { plays: number; durationMs: number } }
+export interface ReportQuery {
+  from: string; to: string; groupBy?: ReportGroupBy;
+  adId?: number; deviceId?: number; venueId?: number; advertiserId?: number;
+}
+
+export interface Summary {
+  devices: { total: number; online: number; offline: number; pending: number };
+  playsToday: number; adsReady: number;
+}
+
+export interface UploadTarget { uploadUrl: string; headers: Record<string, string> }

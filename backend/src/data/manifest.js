@@ -1,0 +1,58 @@
+import { config } from '../config.js';
+import { query, one } from '../db.js';
+import { buildManifest } from '../services/manifest.js';
+import { dateInTz } from '../services/campaigns.js';
+import { timeFromDb } from '../services/runRules.js';
+
+/**
+ * SQL condition: ad `a` targets the device (all screens, its group, or directly).
+ * Params: [deviceId, groupId ?? -1].
+ */
+export const TARGETS_DEVICE_SQL = `(a.target_all = 1 OR EXISTS (
+  SELECT 1 FROM ad_targets t WHERE t.ad_id = a.id AND (t.device_id = ? OR t.group_id = ?)))`;
+
+/** Load everything a device needs and build its manifest (without URLs). */
+export async function loadManifest(deviceId, now = new Date()) {
+  const d = await one(
+    `SELECT d.id, d.group_id, d.sound_enabled, v.timezone FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.id = ?`,
+    [deviceId],
+  );
+  if (!d) return null;
+
+  const timezone = d.timezone || 'UTC';
+  const today = dateInTz(now, timezone);
+
+  const rows = await query(
+    `SELECT a.*, c.status AS campaign_status, c.start_date AS campaign_start, c.end_date AS campaign_end
+     FROM ads a LEFT JOIN campaigns c ON c.id = a.campaign_id
+     WHERE a.status = 'ready' AND a.active = 1 AND ${TARGETS_DEVICE_SQL}`,
+    [d.id, d.group_id ?? -1],
+  );
+
+  const ads = rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    type: r.type,
+    mimeType: r.mime_type,
+    sha256: r.sha256,
+    sizeBytes: Number(r.size_bytes),
+    s3Key: r.s3_key,
+    durationMs: r.duration_ms,
+    defaultDurationMs: r.default_duration_ms,
+    status: r.status,
+    active: !!r.active,
+    priority: r.priority,
+    playsPerLoop: r.plays_per_loop,
+    daysMask: r.days_mask,
+    startTime: timeFromDb(r.start_time),
+    endTime: timeFromDb(r.end_time),
+    runStartDate: r.run_start_date,
+    runEndDate: r.run_end_date,
+    campaignId: r.campaign_id,
+    campaignStatus: r.campaign_status,
+    campaignStartDate: r.campaign_start,
+    campaignEndDate: r.campaign_end,
+  }));
+
+  return buildManifest({ timezone, ads, settings: { ...config.deviceSettings, sound: d.sound_enabled !== 0 }, today });
+}

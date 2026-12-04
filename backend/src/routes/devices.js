@@ -1,0 +1,182 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { query, one, updateById, inList } from '../db.js';
+import { ah, parse, idParam, notFound, HttpError } from '../lib/http.js';
+import * as v from '../lib/validators.js';
+import { DEVICE_SELECT, AD_SELECT, mapDevice, mapHeartbeat, mapCommand, mapAd } from '../mappers.js';
+import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
+import { normalizePairingCode, isValidPairingCode } from '../services/pairing.js';
+import { COMMAND_TYPES } from '../services/commands.js';
+import { createCommands, resolvePayload } from '../data/commands.js';
+
+const r = Router();
+
+export const getDevice = async (id) => {
+  const row = await one(`${DEVICE_SELECT} WHERE d.id = ?`, [id]);
+  if (!row) throw notFound('Device');
+  return mapDevice(row);
+};
+
+const listSchema = z.object({
+  venueId: v.qId,
+  groupId: v.qId,
+  status: z.enum(['online', 'offline', 'pending', 'disabled']).optional(),
+  q: z.string().trim().max(100).optional(),
+});
+
+r.get(
+  '/',
+  ah(async (req, res) => {
+    const f = parse(listSchema, req.query);
+    const where = [];
+    const vals = [];
+    if (f.venueId) where.push('d.venue_id = ?') && vals.push(f.venueId);
+    if (f.groupId) where.push('d.group_id = ?') && vals.push(f.groupId);
+    if (f.status === 'online') where.push("d.status = 'active' AND d.online = 1");
+    else if (f.status === 'offline') where.push("d.status = 'active' AND d.online = 0");
+    else if (f.status) where.push('d.status = ?') && vals.push(f.status);
+    if (f.q) where.push('d.name LIKE ?') && vals.push(`%${f.q}%`);
+    const rows = await query(
+      `${DEVICE_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY d.status = 'pending' DESC, d.name`,
+      vals,
+    );
+    res.json({ items: await Promise.all(rows.map(mapDevice)) });
+  }),
+);
+
+const claimSchema = z.object({
+  pairingCode: z.string().min(1).max(20),
+  name: v.name,
+  venueId: v.optId,
+  groupId: v.optId,
+});
+
+r.post(
+  '/claim',
+  ah(async (req, res) => {
+    const b = parse(claimSchema, req.body);
+    const code = normalizePairingCode(b.pairingCode);
+    if (!isValidPairingCode(code)) throw new HttpError(404, 'not_found', 'Invalid or expired pairing code');
+    const d = await one('SELECT id FROM devices WHERE pairing_code = ? AND pairing_expires_at > ?', [code, new Date()]);
+    if (!d) throw new HttpError(404, 'not_found', 'Invalid or expired pairing code');
+    await updateById('devices', d.id, {
+      name: b.name,
+      venue_id: b.venueId,
+      group_id: b.groupId,
+      status: 'active',
+      pairing_code: null,
+      pairing_expires_at: null,
+      claimed_at: new Date(),
+    });
+    res.status(201).json(await getDevice(d.id));
+  }),
+);
+
+r.get(
+  '/:id',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    const device = await getDevice(id);
+    const [heartbeats, commands, ads] = await Promise.all([
+      query('SELECT * FROM heartbeats WHERE device_id = ? ORDER BY received_at DESC LIMIT 30', [id]),
+      query('SELECT * FROM commands WHERE device_id = ? ORDER BY id DESC LIMIT 20', [id]),
+      query(
+        `${AD_SELECT} WHERE a.status = 'ready' AND a.active = 1 AND ${TARGETS_DEVICE_SQL} ORDER BY a.priority DESC, a.id`,
+        [id, device.groupId ?? -1],
+      ),
+    ]);
+    res.json({
+      ...device,
+      heartbeats: heartbeats.map(mapHeartbeat),
+      commands: commands.map(mapCommand),
+      ads: await Promise.all(ads.map(mapAd)),
+    });
+  }),
+);
+
+const patchSchema = z.object({
+  name: v.name.optional(),
+  venueId: v.optId,
+  groupId: v.optId,
+  status: z.enum(['active', 'disabled']).optional(),
+  soundEnabled: z.boolean().optional(),
+});
+
+r.patch(
+  '/:id',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    const current = await getDevice(id);
+    const b = parse(patchSchema, req.body);
+    if (b.status && current.status === 'pending') {
+      throw new HttpError(409, 'conflict', 'Claim the device with its pairing code first');
+    }
+    await updateById('devices', id, {
+      name: b.name,
+      venue_id: b.venueId,
+      group_id: b.groupId,
+      status: b.status,
+      sound_enabled: b.soundEnabled === undefined ? undefined : b.soundEnabled ? 1 : 0,
+      ...(b.status === 'disabled' ? { online: 0 } : {}),
+    });
+    res.json(await getDevice(id));
+  }),
+);
+
+r.delete(
+  '/:id',
+  ah(async (req, res) => {
+    const del = await query('DELETE FROM devices WHERE id = ?', [idParam(req)]);
+    if (!del.affectedRows) throw notFound('Device');
+    res.status(204).end();
+  }),
+);
+
+const commandSchema = z.object({
+  type: z.enum(COMMAND_TYPES),
+  payload: z.record(z.any()).nullable().optional(),
+});
+
+r.post(
+  '/:id/commands',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    const device = await getDevice(id);
+    if (device.status === 'pending') throw new HttpError(409, 'conflict', 'Device is not claimed yet');
+    const b = parse(commandSchema, req.body);
+    const payload = await resolvePayload(b.type, b.payload);
+    const [cmdId] = await createCommands([id], b.type, payload, req.user.id);
+    res.status(201).json(mapCommand(await one('SELECT * FROM commands WHERE id = ?', [cmdId])));
+  }),
+);
+
+r.get(
+  '/:id/commands',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    await getDevice(id);
+    const rows = await query('SELECT * FROM commands WHERE device_id = ? ORDER BY id DESC LIMIT 100', [id]);
+    res.json({ items: rows.map(mapCommand) });
+  }),
+);
+
+export default r;
+
+// ---- /commands (bulk) ----
+export const commandsRouter = Router();
+
+const bulkSchema = commandSchema.extend({ deviceIds: z.array(v.id).min(1).max(1000) });
+
+commandsRouter.post(
+  '/bulk',
+  ah(async (req, res) => {
+    const b = parse(bulkSchema, req.body);
+    const ids = [...new Set(b.deviceIds)];
+    const found = await query(`SELECT id FROM devices WHERE id IN (?) AND status <> 'pending'`, [inList(ids)]);
+    if (found.length !== ids.length) throw new HttpError(404, 'not_found', 'One or more devices not found or not claimed');
+    const payload = await resolvePayload(b.type, b.payload);
+    const cmdIds = await createCommands(ids, b.type, payload, req.user.id);
+    const rows = await query('SELECT * FROM commands WHERE id IN (?) ORDER BY id', [inList(cmdIds)]);
+    res.status(201).json({ items: rows.map(mapCommand) });
+  }),
+);
