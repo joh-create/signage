@@ -27,6 +27,10 @@ test('row arrays expand for VALUES ?, and INSERT returns the new id', () => {
 
 test('INSERT into tables without id gets no RETURNING', () => {
   assert.equal(toPg('INSERT INTO ad_tags (ad_id, tag_id) VALUES ?', [[[1, 2]]]).text, 'INSERT INTO ad_tags (ad_id, tag_id) VALUES ($1, $2)');
+  assert.equal(
+    toPg('INSERT INTO stored_files (file_key, content_type, size_bytes, content) VALUES (?, ?, ?, ?)', ['k', 't', 1, Buffer.from('x')]).text,
+    'INSERT INTO stored_files (file_key, content_type, size_bytes, content) VALUES ($1, $2, $3, $4)',
+  );
 });
 
 test('INSERT IGNORE -> ON CONFLICT DO NOTHING', () => {

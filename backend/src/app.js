@@ -19,6 +19,7 @@ import appReleases from './routes/appReleases.js';
 import dashboard from './routes/dashboard.js';
 import files from './routes/files.js';
 import { requestContext } from './lib/requestContext.js';
+import { servesFiles } from './storage.js';
 
 const OPENAPI_PATH = fileURLToPath(new URL('../openapi.yaml', import.meta.url));
 const PLAYER_DIR = fileURLToPath(new URL('../public/player/', import.meta.url));
@@ -42,8 +43,8 @@ export function createApp() {
 
   app.use(requestContext);
   app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : true, maxAge: 600 }));
-  // Signed upload/download URLs for STORAGE_DRIVER=local (streams raw bodies, so before the JSON parser).
-  if (config.storage.driver === 'local') app.use('/files', files);
+  // Signed upload/download URLs for STORAGE_DRIVER=local|database (raw bodies, so before the JSON parser).
+  if (servesFiles) app.use('/files', files);
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/healthz', async (_req, res) => {

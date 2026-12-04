@@ -12,7 +12,13 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from './config.js';
 import { requestBaseUrl } from './lib/requestContext.js';
 
-const isLocal = config.storage.driver === 'local';
+const DRIVERS = ['local', 'database', 's3'];
+if (!DRIVERS.includes(config.storage.driver)) {
+  throw new Error(`STORAGE_DRIVER must be one of ${DRIVERS.join(', ')}; got "${config.storage.driver}"`);
+}
+/** local and database both use backend-signed /files URLs; s3 uses presigned S3 URLs. */
+const isLocal = config.storage.driver !== 's3';
+export const servesFiles = isLocal;
 
 /** Streams an async-iterable body once to compute SHA-256 and size. */
 async function hashStream(body) {
@@ -83,6 +89,46 @@ const local = {
   },
 };
 
+// ───────────────────────────── Database driver ─────────────────────────────
+// Files live in the stored_files table (BYTEA / LONGBLOB): for hosts with no persistent disk and no
+// object storage, e.g. Render's free plan. Whole files are held in memory, so keep MAX_UPLOAD_MB modest.
+
+const dbModule = () => import('./db.js');
+
+export async function getStoredFile(key) {
+  const { one } = await dbModule();
+  return one('SELECT content_type, size_bytes, content FROM stored_files WHERE file_key = ?', [key]);
+}
+
+export async function putStoredFile(key, body, contentType) {
+  const { tx } = await dbModule();
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  await tx(async (q) => {
+    await q('DELETE FROM stored_files WHERE file_key = ?', [key]);
+    await q('INSERT INTO stored_files (file_key, content_type, size_bytes, content) VALUES (?, ?, ?, ?)', [
+      key,
+      contentType || 'application/octet-stream',
+      buf.length,
+      buf,
+    ]);
+  });
+}
+
+const database = {
+  presignPut: local.presignPut,
+  presignGet: local.presignGet,
+  async hashObject(key) {
+    const row = await getStoredFile(key);
+    if (!row) return null;
+    return { sha256: createHash('sha256').update(row.content).digest('hex'), size: row.content.length };
+  },
+  putObject: (key, body, contentType) => putStoredFile(key, body, contentType),
+  async deleteObject(key) {
+    const { query } = await dbModule();
+    await query('DELETE FROM stored_files WHERE file_key = ?', [key]);
+  },
+};
+
 // ───────────────────────────── S3 / MinIO driver ─────────────────────────────
 
 function createS3Driver() {
@@ -119,7 +165,7 @@ function createS3Driver() {
   };
 }
 
-const driver = isLocal ? local : createS3Driver();
+const driver = { local, database, s3: null }[config.storage.driver] ?? createS3Driver();
 
 // ───────────────────────────── Public API ─────────────────────────────
 

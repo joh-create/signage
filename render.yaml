@@ -1,6 +1,6 @@
 # Render Blueprint: Dashboard → New → Blueprint → pick this repo.
-# Creates the web service and a PostgreSQL database. Values marked sync: false are asked for when the
-# Blueprint is created (they are never stored in git).
+# Creates the web service and a PostgreSQL database that also stores the ad files. Values marked
+# sync: false (admin email + password) are asked for when the Blueprint is created; never stored in git.
 # Note: Render's free PostgreSQL expires 30 days after creation unless upgraded (fine for testing).
 
 databases:
@@ -29,8 +29,6 @@ services:
         value: "1"
       - key: CORS_ORIGINS
         value: https://signage.elbharat.com
-      - key: PUBLIC_BASE_URL
-        value: https://signage.elbharat.com
       - key: JWT_SECRET
         generateValue: true
 
@@ -42,21 +40,12 @@ services:
       - key: DB_POOL_SIZE
         value: "5"
 
-      # --- Media on Cloudflare R2 (S3-compatible): Render's free web service has no persistent disk. ---
+      # --- Ad files live in the database too (the free web service has no persistent disk). ---
+      # The free database holds 1 GB in total, so uploads are capped at 50 MB each.
       - key: STORAGE_DRIVER
-        value: s3
-      - key: S3_REGION
-        value: auto
-      - key: S3_BUCKET
-        value: signage-media
-      - key: S3_ENDPOINT
-        sync: false # https://<account-id>.r2.cloudflarestorage.com
-      - key: S3_FORCE_PATH_STYLE
-        value: "true"
-      - key: AWS_ACCESS_KEY_ID
-        sync: false
-      - key: AWS_SECRET_ACCESS_KEY
-        sync: false
+        value: database
+      - key: MAX_UPLOAD_MB
+        value: "50"
 
       # --- First admin login (password: 12+ characters). ---
       - key: ADMIN_EMAIL
