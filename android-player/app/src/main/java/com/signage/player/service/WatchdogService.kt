@@ -54,11 +54,15 @@ class WatchdogService : Service() {
         )
         Graph.agent.start()
         scope.launch {
+            val startedAt = android.os.SystemClock.elapsedRealtime()
             var loggedFor = -1L
             while (isActive) {
-                delay(CHECK_INTERVAL_MS)
+                // Check fast during the boot window so the ads cover Google TV's home within ~1 s,
+                // then settle to a calmer rate for the rest of the day.
+                val sinceStart = android.os.SystemClock.elapsedRealtime() - startedAt
+                delay(if (sinceStart < BOOT_BURST_MS) BOOT_CHECK_MS else CHECK_INTERVAL_MS)
                 if (Watchdog.shouldRelaunchPlayer(this@WatchdogService, Graph.settings)) {
-                    if (loggedFor != PlayerRuntime.playerHiddenAt) { // log once per hide, not every 3 s
+                    if (loggedFor != PlayerRuntime.playerHiddenAt) { // log once per hide, not every tick
                         loggedFor = PlayerRuntime.playerHiddenAt
                         AppLog.w("Watchdog: player not visible, relaunching")
                     }
@@ -106,7 +110,10 @@ class WatchdogService : Service() {
         private const val CHANNEL_ID = "player_service"
         private const val NOTIFICATION_ID = 42
         private const val CHECK_INTERVAL_MS = 3_000L
-        private const val SCREEN_ON_DELAY_MS = 3_000L
+        /** For the first 90 s after the service starts (i.e. after boot) check every 500 ms. */
+        private const val BOOT_BURST_MS = 90_000L
+        private const val BOOT_CHECK_MS = 500L
+        private const val SCREEN_ON_DELAY_MS = 1_000L
 
         fun start(context: Context) {
             try {

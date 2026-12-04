@@ -302,7 +302,7 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
     private companion object {
         /** Must match EXIT_PIN_PREFIX in backend/src/data/appSettings.js. */
         const val EXIT_PIN_PREFIX = "signage-exit-pin:"
-        const val RELAUNCH_DELAY_MS = 700L
+        const val RELAUNCH_DELAY_MS = 300L
         val relaunchHandler = Handler(Looper.getMainLooper())
         const val TAPS_REQUIRED = 5
         const val TAP_WINDOW_MS = 3_000L
