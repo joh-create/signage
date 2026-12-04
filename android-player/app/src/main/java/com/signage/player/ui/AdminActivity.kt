@@ -134,9 +134,7 @@ class AdminActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnDeviceInfo).setOnClickListener {
             openFirst(stockSettings(AndroidSettings.ACTION_DEVICE_INFO_SETTINGS))
         }
-        findViewById<Button>(R.id.btnDevOptions).setOnClickListener {
-            openFirst(stockSettings(AndroidSettings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-        }
+        findViewById<Button>(R.id.btnDevOptions).setOnClickListener { chooseDeveloperOptions() }
         findViewById<Button>(R.id.btnOverlay).setOnClickListener {
             openFirst(
                 listOf(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)) +
@@ -227,6 +225,38 @@ class AdminActivity : AppCompatActivity() {
         Intent(action).setPackage("com.android.settings"),
         Intent(action),
     )
+
+    /**
+     * TV builds often carry several copies of the developer screen (TV settings, phone settings,
+     * vendor settings); the one the menu links to may be disabled. List them all to try one by one.
+     */
+    private fun chooseDeveloperOptions() {
+        val dev = AndroidSettings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+        val options = listOf(
+            "1. Phone-style settings" to listOf(
+                Intent().setClassName("com.android.settings", "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity"),
+                Intent(dev).setPackage("com.android.settings"),
+            ),
+            "2. Phone-style settings (older)" to listOf(
+                Intent().setClassName("com.android.settings", "com.android.settings.Settings\$DevelopmentSettingsActivity"),
+                Intent().setClassName("com.android.settings", "com.android.settings.DevelopmentSettings"),
+            ),
+            "3. TV settings" to listOf(
+                Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.system.development.DevelopmentActivity"),
+                Intent(dev).setPackage("com.android.tv.settings"),
+            ),
+            "4. Any app that offers it" to listOf(Intent(dev)),
+            "5. Phone-style settings home" to listOf(
+                Intent().setClassName("com.android.settings", "com.android.settings.Settings"),
+                Intent(AndroidSettings.ACTION_SETTINGS).setPackage("com.android.settings"),
+            ),
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.admin_open_dev_options)
+            .setItems(options.map { it.first }.toTypedArray()) { _, which -> openFirst(options[which].second) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     private fun openFirst(candidates: List<Intent>) {
         touch() // keep the watchdog away while the settings screen is open
