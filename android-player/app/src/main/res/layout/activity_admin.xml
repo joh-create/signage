@@ -13,6 +13,12 @@
         android:padding="24dp">
 
         <Button
+            android:id="@+id/btnSetHome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_set_home" />
+
+        <Button
             android:id="@+id/btnExitHome"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

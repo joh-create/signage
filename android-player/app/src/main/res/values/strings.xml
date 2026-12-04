@@ -13,6 +13,8 @@
     <string name="pin_settings">Settings</string>
     <string name="pin_wrong">Wrong PIN</string>
     <string name="pin_locked">Too many wrong PINs. Try again in 5 minutes.</string>
+    <string name="admin_set_home">Set Signage Player as Home (boot into ads)</string>
+    <string name="admin_set_home_hint">Pick Signage Player, and tick Always if asked</string>
     <string name="admin_exit_home">Exit to TV home</string>
     <string name="admin_android_settings">Android settings (hidden screens)</string>
     <string name="admin_open_device_info">About device (press Build number 7 times)</string>

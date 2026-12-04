@@ -152,6 +152,17 @@ class AdminActivity : AppCompatActivity() {
             openFirst(stockSettings(AndroidSettings.ACTION_SETTINGS))
         }
 
+        findViewById<Button>(R.id.btnSetHome).setOnClickListener {
+            // Makes the TV boot into the ads and the Home button return to them (no device owner needed).
+            openFirst(
+                listOf(
+                    Intent(AndroidSettings.ACTION_HOME_SETTINGS),
+                    Intent(AndroidSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+                ) + stockSettings(AndroidSettings.ACTION_SETTINGS),
+            )
+            toast(getString(R.string.admin_set_home_hint))
+        }
+
         findViewById<Button>(R.id.btnExitHome).setOnClickListener {
             Graph.kiosk.leaveToHome(this)
             finish()
