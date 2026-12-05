@@ -123,5 +123,19 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Digital signage player watchdog and sync" />
         </service>
+
+        <!-- Optional launcher lock: covers the TV's home instantly, no device owner needed. -->
+        <service
+            android:name=".service.LauncherGuardService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/launcher_guard" />
+        </service>
     </application>
 </manifest>

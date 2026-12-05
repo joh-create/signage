@@ -152,6 +152,12 @@ class AdminActivity : AppCompatActivity() {
             openFirst(stockSettings(AndroidSettings.ACTION_SETTINGS))
         }
 
+        findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
+            // Enabling the accessibility service lets the app cover the TV home instantly on boot.
+            openFirst(stockSettings(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
+            toast(getString(R.string.admin_accessibility_hint))
+        }
+
         findViewById<Button>(R.id.btnSetHome).setOnClickListener {
             // Makes the TV boot into the ads and the Home button return to them (no device owner needed).
             openFirst(
