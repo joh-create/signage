@@ -393,3 +393,7 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 .timeline li { position: relative; }
 .timeline li::before { content: ''; position: absolute; left: -1.19rem; top: 0.35rem; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
 .timeline-type { font-weight: 600; text-transform: capitalize; }
+
+/* Company ad reference (ELB-ACME-007) and advertiser code chips */
+.ref-code { display: inline-block; width: fit-content; font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--primary-strong); background: var(--primary-soft); border-radius: 6px; padding: 0.1rem 0.4rem; vertical-align: middle; white-space: nowrap; user-select: all; }
+.ref-code-lg { font-size: 0.85rem; }

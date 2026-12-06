@@ -122,6 +122,12 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
     <Modal title={ad ? ad.title : 'Add ad'} onClose={busy ? () => {} : onClose} wide>
       <form className="form" onSubmit={submit}>
         {error && <div className="alert alert-error">{error}</div>}
+        {ad && (
+          <div className="small muted">
+            Ad reference:{' '}
+            {ad.refCode ? <span className="ref-code" title="Locked company reference for this ad">{ad.refCode}</span> : 'assigned once the ad has an advertiser'}
+          </div>
+        )}
 
         {/* Media */}
         {previewSrc ? (

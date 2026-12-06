@@ -55,14 +55,14 @@ r.get(
     }
 
     // Raw export, streamed in keyset-paginated chunks to keep memory flat.
-    res.write(csvRow(['startedAt', 'device', 'venue', 'ad', 'advertiser', 'campaign', 'durationMs', 'completed']));
+    res.write(csvRow(['startedAt', 'device', 'venue', 'adRef', 'ad', 'advertiser', 'campaign', 'durationMs', 'completed']));
     let afterId = 0;
     for (;;) {
       const { sql, values } = buildRawQuery(p, afterId, 5000);
       const rows = await query(sql, values);
       for (const row of rows) {
         res.write(
-          csvRow([row.startedAt, row.device, row.venue, row.ad, row.advertiser, row.campaign, row.durationMs, !!row.completed]),
+          csvRow([row.startedAt, row.device, row.venue, row.adRef, row.ad, row.advertiser, row.campaign, row.durationMs, !!row.completed]),
         );
       }
       if (rows.length < 5000) break;

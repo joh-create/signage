@@ -2,12 +2,14 @@ import { config } from './config.js';
 import { pool } from './db.js';
 import { createApp } from './app.js';
 import { startMaintenance } from './jobs/maintenance.js';
+import { backfillAdRefs } from './services/adRefs.js';
 
 const app = createApp();
 const server = app.listen(config.port, () => {
   console.log(`[server] listening on :${config.port} (${config.env})`);
 });
 const stopJobs = startMaintenance();
+backfillAdRefs().catch((err) => console.error('[refs] backfill failed:', err.message));
 
 let shuttingDown = false;
 async function shutdown(signal) {

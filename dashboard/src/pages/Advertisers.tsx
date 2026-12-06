@@ -50,7 +50,7 @@ export function AdvertisersPage() {
           )}
           {list.map((a) => (
             <Link key={a.id} to={`/advertisers/${a.id}`} className="adv-card">
-              <div className="adv-name">{a.name}</div>
+              <div className="adv-name">{a.name} {a.code && <span className="ref-code">{a.code}</span>}</div>
               <div className="muted small ellipsis">{[a.phone, a.email].filter(Boolean).join(' · ') || 'No contact details'}</div>
               <div className="small">
                 {a.adCount} {a.adCount === 1 ? 'ad' : 'ads'} · <span className={playing.get(a.id) ? 'text-ok' : 'muted'}>{playing.get(a.id) ?? 0} playing</span>
@@ -73,16 +73,19 @@ export function AdvertisersPage() {
   );
 }
 
-/** Create or edit an advertiser: just name, phone and email. */
+/** Create or edit an advertiser: name, phone, email and the short code used in ad references. */
 export function AdvertiserModal({ advertiser, onClose, onSaved }: { advertiser?: Advertiser; onClose: () => void; onSaved: (a: Advertiser) => void }) {
   const { busy, error, run } = useAction();
   const [name, setName] = useState(advertiser?.name ?? '');
   const [phone, setPhone] = useState(advertiser?.phone ?? '');
   const [email, setEmail] = useState(advertiser?.email ?? '');
+  const [code, setCode] = useState(advertiser?.code ?? '');
+  const locked = !!advertiser?.codeLocked;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const body = { name: name.trim(), phone: phone.trim() || null, email: email.trim() || null };
+    const body: Partial<Advertiser> = { name: name.trim(), phone: phone.trim() || null, email: email.trim() || null };
+    if (!locked && code.trim()) body.code = code.trim().toUpperCase();
     const r = await run(() => (advertiser ? api.updateAdvertiser(advertiser.id, body) : api.createAdvertiser(body)));
     if (r) onSaved(r);
   };
@@ -94,6 +97,15 @@ export function AdvertiserModal({ advertiser, onClose, onSaved }: { advertiser?:
         <Field label="Name"><input className="input" required value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
         <Field label="Phone"><input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
         <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Ad reference code">
+          <input className="input mono" value={code} disabled={locked} maxLength={10} placeholder="Auto from name, e.g. ACME"
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+          <span className="muted small">
+            {locked
+              ? `Locked: their ads are numbered ELB-${code}-001, -002, …`
+              : `Their ads will be numbered ELB-${code || 'CODE'}-001, -002, … (2–10 letters or digits)`}
+          </span>
+        </Field>
         <div className="form-actions">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={busy}>Save</button>

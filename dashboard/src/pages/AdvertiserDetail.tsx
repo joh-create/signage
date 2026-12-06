@@ -39,7 +39,7 @@ function AdvertiserAds({ id }: { id: number }) {
       <div className="page-header">
         <div>
           <Link to="/advertisers" className="small">← Advertisers</Link>
-          <h1>{a.name}</h1>
+          <h1>{a.name} {a.code && <span className="ref-code ref-code-lg" title="Advertiser code used in ad references">{a.code}</span>}</h1>
           <p className="muted small">
             {[a.phone, a.email].filter(Boolean).join(' · ') || 'No contact details'}
             {canEdit && <> · <button className="link" onClick={() => setEditing(true)}>Edit details</button></>}
@@ -112,6 +112,7 @@ function AdGrid({ ads, plays, empty, chooseAdvertiser, onSaved }: {
               <button key={ad.id} className="media-card ad-card" onClick={() => setOpen(ad)} disabled={!canEdit}>
                 <div className="media-thumb"><AdThumb ad={ad} /></div>
                 <div className="media-body">
+                  {ad.refCode && <div className="ref-code" title="Ad reference">{ad.refCode}</div>}
                   <div className="strong ellipsis" title={ad.title}>{ad.title}</div>
                   <div className={`small status-${status.tone}`}>{status.text}</div>
                   <div className="muted small">

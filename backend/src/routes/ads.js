@@ -9,6 +9,7 @@ import { AD_SELECT, mapAd } from '../mappers.js';
 import { presignPut, hashObject, deleteObject, safeFilename } from '../storage.js';
 import { daysToMask, maskToDays, timeToDb, timeFromDb } from '../services/runRules.js';
 import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
+import { assignAdRef } from '../services/adRefs.js';
 
 const r = Router();
 
@@ -180,6 +181,7 @@ r.post(
         },
         q,
       );
+      await assignAdRef(q, id); // ELB-<ADVERTISER>-<NNN>, locked once given
     });
     res.json(await getAd(id));
   }),
@@ -209,7 +211,7 @@ r.get(
     };
     if (f.status) add('a.status = ?', f.status);
     else add("a.status <> 'archived'");
-    if (f.q) add('a.title LIKE ?', `%${f.q}%`);
+    if (f.q) add('(a.title LIKE ? OR a.ref_code LIKE ?)', `%${f.q}%`, `%${f.q}%`);
     if (f.type) add('a.type = ?', f.type);
     if (f.advertiserId) add('a.advertiser_id = ?', f.advertiserId);
     if (f.campaignId) add('a.campaign_id = ?', f.campaignId);
@@ -286,6 +288,7 @@ r.patch(
 
     await tx(async (q) => {
       await writeMeta(q);
+      await assignAdRef(q, id); // first time it gets an advertiser
       if (b.tags) {
         const tags = [...new Set(b.tags)];
         await q('DELETE FROM ad_tags WHERE ad_id = ?', [id]);

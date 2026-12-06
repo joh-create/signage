@@ -617,7 +617,7 @@ function ChooseAdsButton({ device: d, onSaved }: { device: DeviceDetail; onSaved
                     <label key={ad.id} className="check-row">
                       <input type="checkbox" checked={checked.has(ad.id)} onChange={() => toggle(ad.id)} />
                       <span className="grow">
-                        {ad.title} <span className="muted small">· {ad.type === 'video' ? 'video' : 'photo'}{!ad.run.active ? ' · paused (ticking sets it to Playing)' : ''}</span>
+                        {ad.refCode && <span className="ref-code">{ad.refCode}</span>} {ad.title} <span className="muted small">· {ad.type === 'video' ? 'video' : 'photo'}{!ad.run.active ? ' · paused (ticking sets it to Playing)' : ''}</span>
                       </span>
                     </label>
                   ))}

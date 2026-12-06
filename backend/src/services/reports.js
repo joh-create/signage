@@ -62,7 +62,7 @@ export function buildRawQuery(p, afterId, limit) {
     // camelCase aliases are quoted so PostgreSQL keeps their case.
     sql: `SELECT pl.id, pl.started_at AS \`startedAt\`,
   COALESCE(d.name, CONCAT('Deleted screen #', pl.device_id)) AS device,
-  v.name AS venue, a.title AS ad, adv.name AS advertiser, c.name AS campaign,
+  v.name AS venue, a.ref_code AS \`adRef\`, a.title AS ad, adv.name AS advertiser, c.name AS campaign,
   pl.duration_ms AS \`durationMs\`, pl.completed
 ${FROM}
   LEFT JOIN advertisers adv ON adv.id = a.advertiser_id

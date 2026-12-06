@@ -107,6 +107,7 @@ FROM ads a
 
 export const mapAd = async (r) => ({
   id: r.id,
+  refCode: r.ref_code ?? null,
   title: r.title,
   type: r.type,
   mimeType: r.mime_type,
@@ -146,6 +147,9 @@ export const mapRun = (r) => ({
 export const mapAdvertiser = (r) => ({
   id: r.id,
   name: r.name,
+  code: r.code ?? null,
+  /** The code can't change once any ad has been numbered with it. */
+  codeLocked: Number(r.ad_seq ?? 0) > 0,
   contactName: r.contact_name,
   email: r.email,
   phone: r.phone,

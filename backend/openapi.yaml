@@ -152,6 +152,7 @@ components:
       type: object
       properties:
         id: { type: integer }
+        refCode: { type: string, nullable: true, example: ELB-ACME-007, description: 'Company reference; set once the ad is ready and has an advertiser, then never changes' }
         title: { type: string }
         type: { type: string, enum: [video, image] }
         mimeType: { type: string }
@@ -195,6 +196,8 @@ components:
       properties:
         id: { type: integer }
         name: { type: string }
+        code: { type: string, nullable: true, example: ACME, description: 'Short code used in ad references (2-10 letters/digits); auto-generated from the name if omitted on create' }
+        codeLocked: { type: boolean, description: 'True once any ad has been numbered with the code; it can no longer be changed' }
         contactName: { type: string, nullable: true }
         email: { type: string, nullable: true }
         phone: { type: string, nullable: true }

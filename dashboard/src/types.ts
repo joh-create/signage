@@ -104,6 +104,8 @@ export type AdType = 'video' | 'image';
 export type AdStatus = 'uploading' | 'ready' | 'archived';
 
 export interface Ad {
+  /** Company reference, e.g. ELB-ACME-007: set once the ad is ready and has an advertiser, never changes. */
+  refCode: string | null;
   id: number; title: string; type: AdType; mimeType: string; sizeBytes: number; sha256: string | null;
   durationMs: number | null; width: number | null; height: number | null; defaultDurationMs: number;
   tags: string[]; advertiserId: number | null; advertiserName: string | null;
@@ -131,6 +133,8 @@ export interface AdRun {
 }
 
 export interface Advertiser {
+  /** Short code used in ad references (ELB-<code>-007); locked once any ad is numbered with it. */
+  code: string | null; codeLocked: boolean;
   id: number; name: string; contactName: string | null; email: string | null; phone: string | null;
   notes: string | null; adCount: number;
 }
