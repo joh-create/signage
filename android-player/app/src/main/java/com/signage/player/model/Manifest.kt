@@ -51,6 +51,8 @@ data class AgentSettings(
     val exitPinHash: String? = null,
     /** Latest release the server wants every screen on; null = auto-update off. */
     val autoUpdate: AutoUpdate? = null,
+    /** Public form URL for this screen's "scan to advertise" QR; null = don't show a QR. */
+    val submissionUrl: String? = null,
 )
 
 data class AutoUpdate(val releaseId: Long, val versionCode: Int)
@@ -90,6 +92,8 @@ object ManifestParser {
                     val vc = u.optInt("versionCode", 0)
                     if (id > 0 && vc > 0) AutoUpdate(id, vc) else null
                 },
+                submissionUrl = it.stringOrNull("submissionUrl")
+                    ?.takeIf { s -> s.startsWith("http://") || s.startsWith("https://") },
             )
         } ?: AgentSettings()
 

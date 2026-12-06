@@ -49,6 +49,9 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
     private lateinit var pairingServer: TextView
     private lateinit var pairingBadge: TextView
     private lateinit var idleText: TextView
+    private lateinit var qrPromo: View
+    private lateinit var qrImage: ImageView
+    private var qrUrl: String? = null
 
     private var agentState = DeviceAgent.State(registered = true)
     private val tapTimes = ArrayDeque<Long>()
@@ -78,6 +81,8 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         pairingServer = findViewById(R.id.pairingServer)
         pairingBadge = findViewById(R.id.pairingBadge)
         idleText = findViewById(R.id.idleText)
+        qrPromo = findViewById(R.id.qrPromo)
+        qrImage = findViewById(R.id.qrImage)
 
         controller = PlaybackController(
             this,
@@ -213,6 +218,26 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         pairingServer.text = Graph.settings.serverUrl
         idleText.isVisible = idle && !pairingOverlay.isVisible
         idleText.text = getString(if (s.registered) R.string.waiting_for_content else R.string.connecting)
+        renderQrPromo(idle || pairing)
+    }
+
+    /** Shows the screen's unique "scan to advertise" QR over playing ads; hidden while idle or pairing. */
+    private fun renderQrPromo(idleOrPairing: Boolean) {
+        val url = PlayerRuntime.content.value.manifest?.settings?.submissionUrl
+        if (url == null || idleOrPairing) {
+            qrPromo.isVisible = false
+            return
+        }
+        if (url != qrUrl) {
+            val bmp = QrEncoder.encode(url, QR_PX)
+            if (bmp == null) {
+                qrPromo.isVisible = false
+                return
+            }
+            qrImage.setImageBitmap(bmp)
+            qrUrl = url
+        }
+        qrPromo.isVisible = true
     }
 
     // ------------------------------------------------------------------ secret admin gesture
@@ -309,6 +334,7 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         const val PIN_DIALOG_TIMEOUT_MS = 30_000L
         const val MAX_PIN_ATTEMPTS = 5
         const val PIN_LOCKOUT_MS = 5 * 60_000L
+        const val QR_PX = 420
         var askedOverlayThisProcess = false
     }
 }

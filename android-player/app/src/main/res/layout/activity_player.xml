@@ -108,6 +108,48 @@
         android:textSize="16sp"
         android:visibility="gone" />
 
+    <!-- "Scan to advertise" promo. Shown over ads when the dashboard enables the screen's QR. -->
+    <LinearLayout
+        android:id="@+id/qrPromo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="28dp"
+        android:background="@drawable/qr_promo_bg"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/qrPromoTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/qr_promo_title"
+            android:textColor="#FFFFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/qrImage"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:layout_marginTop="8dp"
+            android:background="#FFFFFFFF"
+            android:contentDescription="@null"
+            android:padding="6dp" />
+
+        <TextView
+            android:id="@+id/qrPromoHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/qr_promo_hint"
+            android:textColor="#CCFFFFFF"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <!-- Invisible hot-spot for the secret admin gesture (5 taps within 3 s). Must stay last (on top). -->
     <View
         android:id="@+id/hotspot"

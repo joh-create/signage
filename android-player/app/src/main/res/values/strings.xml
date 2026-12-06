@@ -27,6 +27,8 @@
     <string name="admin_open_accessibility">Launcher lock (Accessibility) — removes boot delay</string>
     <string name="admin_accessibility_hint">Turn ON Signage Player, then Allow</string>
     <string name="service_running">Player running</string>
+    <string name="qr_promo_title">Advertise on this screen</string>
+    <string name="qr_promo_hint">Scan to upload your ad</string>
     <string name="autostart_title">Start automatically</string>
     <string name="autostart_message">To start playing by itself when the TV turns on, allow \"Display over other apps\" for Signage Player on the next screen, then press Back.</string>
     <string name="autostart_open">Open settings</string>
