@@ -30,7 +30,7 @@
             android:layout_height="match_parent"
             android:alpha="0"
             android:contentDescription="@null"
-            android:scaleType="fitCenter" />
+            android:scaleType="centerCrop" />
 
         <ImageView
             android:id="@+id/imageB"
@@ -38,7 +38,7 @@
             android:layout_height="match_parent"
             android:alpha="0"
             android:contentDescription="@null"
-            android:scaleType="fitCenter" />
+            android:scaleType="centerCrop" />
     </FrameLayout>
 
     <TextView
