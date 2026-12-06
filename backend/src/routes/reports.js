@@ -6,7 +6,6 @@ import * as v from '../lib/validators.js';
 import { GROUP_BY, buildGroupedQuery, buildRawQuery, normalizeRows, totals } from '../services/reports.js';
 import { csvRow } from '../services/csv.js';
 
-const r = Router();
 
 const schema = z.object({
   from: v.dateStr,
@@ -19,11 +18,6 @@ const schema = z.object({
   campaignId: v.qId,
 });
 
-const parseQuery = (req) => {
-  const p = parse(schema, req.query);
-  if (p.from > p.to) throw badRequest('from must be on or before to');
-  return p;
-};
 
 async function grouped(p) {
   const { sql, values } = buildGroupedQuery(p);
@@ -31,45 +25,61 @@ async function grouped(p) {
   return { rows, totals: totals(rows) };
 }
 
-r.get(
-  '/plays',
-  ah(async (req, res) => {
-    const p = parseQuery(req);
-    res.json(await grouped({ ...p, groupBy: p.groupBy ?? 'day' }));
-  }),
-);
+/**
+ * Proof-of-play routes. `scope(req)` returns filters that override the query string: the client
+ * portal pins advertiserId to the signed-in client's advertiser.
+ */
+export function reportsRouter(scope = () => ({})) {
+  const r = Router();
 
-r.get(
-  '/plays.csv',
-  ah(async (req, res) => {
-    const p = parseQuery(req);
-    const filename = `plays_${p.from}_${p.to}${p.groupBy ? `_by-${p.groupBy}` : ''}.csv`;
-    res.set('Content-Type', 'text/csv; charset=utf-8');
-    res.set('Content-Disposition', `attachment; filename="${filename}"`);
+  const parseQuery = (req) => {
+    const p = { ...parse(schema, req.query), ...scope(req) };
+    if (p.from > p.to) throw badRequest('from must be on or before to');
+    return p;
+  };
 
-    if (p.groupBy) {
-      const { rows } = await grouped(p);
-      res.write(csvRow([p.groupBy, 'label', 'plays', 'durationMs']));
-      for (const row of rows) res.write(csvRow([row.key, row.label, row.plays, row.durationMs]));
-      return res.end();
-    }
+  r.get(
+    '/plays',
+    ah(async (req, res) => {
+      const p = parseQuery(req);
+      res.json(await grouped({ ...p, groupBy: p.groupBy ?? 'day' }));
+    }),
+  );
 
-    // Raw export, streamed in keyset-paginated chunks to keep memory flat.
-    res.write(csvRow(['startedAt', 'device', 'venue', 'adRef', 'ad', 'advertiser', 'campaign', 'durationMs', 'completed']));
-    let afterId = 0;
-    for (;;) {
-      const { sql, values } = buildRawQuery(p, afterId, 5000);
-      const rows = await query(sql, values);
-      for (const row of rows) {
-        res.write(
-          csvRow([row.startedAt, row.device, row.venue, row.adRef, row.ad, row.advertiser, row.campaign, row.durationMs, !!row.completed]),
-        );
+  r.get(
+    '/plays.csv',
+    ah(async (req, res) => {
+      const p = parseQuery(req);
+      const filename = `plays_${p.from}_${p.to}${p.groupBy ? `_by-${p.groupBy}` : ''}.csv`;
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', `attachment; filename="${filename}"`);
+
+      if (p.groupBy) {
+        const { rows } = await grouped(p);
+        res.write(csvRow([p.groupBy, 'label', 'plays', 'durationMs']));
+        for (const row of rows) res.write(csvRow([row.key, row.label, row.plays, row.durationMs]));
+        return res.end();
       }
-      if (rows.length < 5000) break;
-      afterId = rows[rows.length - 1].id;
-    }
-    res.end();
-  }),
-);
 
-export default r;
+      // Raw export, streamed in keyset-paginated chunks to keep memory flat.
+      res.write(csvRow(['startedAt', 'device', 'venue', 'adRef', 'ad', 'advertiser', 'campaign', 'durationMs', 'completed']));
+      let afterId = 0;
+      for (;;) {
+        const { sql, values } = buildRawQuery(p, afterId, 5000);
+        const rows = await query(sql, values);
+        for (const row of rows) {
+          res.write(
+            csvRow([row.startedAt, row.device, row.venue, row.adRef, row.ad, row.advertiser, row.campaign, row.durationMs, !!row.completed]),
+          );
+        }
+        if (rows.length < 5000) break;
+        afterId = rows[rows.length - 1].id;
+      }
+      res.end();
+    }),
+  );
+
+  return r;
+}
+
+export default reportsRouter();

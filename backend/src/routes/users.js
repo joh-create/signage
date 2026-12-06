@@ -1,5 +1,6 @@
 // Team management. Admins create logins (managers/agents), set roles and the venues (locations)
 // each person covers. Managers may list users (to assign tickets); only admins create/edit them.
+// Client logins (role 'client') belong to one advertiser and are listed with ?advertiserId=.
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -9,7 +10,8 @@ import * as v from '../lib/validators.js';
 import { requireRole } from '../middleware/auth.js';
 
 const r = Router();
-const ROLES = ['admin', 'manager', 'agent', 'viewer'];
+const STAFF_ROLES = ['admin', 'manager', 'agent', 'viewer'];
+const ROLES = [...STAFF_ROLES, 'client'];
 
 const USER_SELECT = `SELECT u.*,
   (SELECT GROUP_CONCAT(uv.venue_id ORDER BY uv.venue_id) FROM user_venues uv WHERE uv.user_id = u.id) AS venue_ids
@@ -20,6 +22,7 @@ const mapUser = (u) => ({
   email: u.email,
   name: u.name,
   role: u.role,
+  advertiserId: u.advertiser_id ?? null,
   isActive: u.is_active == null ? true : !!u.is_active,
   venueIds: u.venue_ids ? String(u.venue_ids).split(',').map(Number) : [],
   lastLoginAt: toIso(u.last_login_at),
@@ -35,12 +38,18 @@ async function setVenues(q, userId, venueIds) {
   await q('INSERT INTO user_venues (user_id, venue_id) VALUES ?', [ids.map((id) => [userId, id])]);
 }
 
-// List — admins and managers (managers need it to assign tickets).
+// List — admins and managers (managers need it to assign tickets). Staff only, unless
+// ?advertiserId= asks for that advertiser's client logins.
+const listSchema = z.object({ advertiserId: v.qId });
+
 r.get(
   '/',
   requireRole('admin', 'manager'),
-  ah(async (_req, res) => {
-    const rows = await query(`${USER_SELECT} ORDER BY u.name`);
+  ah(async (req, res) => {
+    const { advertiserId } = parse(listSchema, req.query);
+    const rows = advertiserId
+      ? await query(`${USER_SELECT} WHERE u.role = 'client' AND u.advertiser_id = ? ORDER BY u.name`, [advertiserId])
+      : await query(`${USER_SELECT} WHERE u.role <> 'client' ORDER BY u.name`);
     res.json({ items: rows.map(mapUser) });
   }),
 );
@@ -51,6 +60,8 @@ const createSchema = z.object({
   name: v.name,
   role: z.enum(ROLES),
   venueIds: z.array(v.id).max(1000).optional(),
+  /** Required for (and only for) role 'client'. */
+  advertiserId: v.optId,
 });
 
 r.post(
@@ -59,15 +70,19 @@ r.post(
   ah(async (req, res) => {
     const b = parse(createSchema, req.body);
     if (await one('SELECT id FROM users WHERE email = ?', [b.email])) throw conflict('A user with this email already exists');
+    const isClient = b.role === 'client';
+    if (isClient && !b.advertiserId) throw badRequest('A client login needs an advertiser');
+    if (isClient && !(await one('SELECT id FROM advertisers WHERE id = ?', [b.advertiserId]))) throw badRequest('Advertiser not found');
     const hash = await bcrypt.hash(b.password, 12);
     const id = await tx(async (q) => {
-      const ins = await q('INSERT INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)', [
+      const ins = await q('INSERT INTO users (email, password_hash, name, role, advertiser_id) VALUES (?, ?, ?, ?, ?)', [
         b.email,
         hash,
         b.name,
         b.role,
+        isClient ? b.advertiserId : null,
       ]);
-      await setVenues(q, ins.insertId, b.venueIds ?? []);
+      if (!isClient) await setVenues(q, ins.insertId, b.venueIds ?? []);
       return ins.insertId;
     });
     res.status(201).json(mapUser(await one(`${USER_SELECT} WHERE u.id = ?`, [id])));
@@ -76,7 +91,7 @@ r.post(
 
 const patchSchema = z.object({
   name: v.name.optional(),
-  role: z.enum(ROLES).optional(),
+  role: z.enum(STAFF_ROLES).optional(),
   isActive: z.boolean().optional(),
   password: z.string().min(8).max(200).optional(),
   venueIds: z.array(v.id).max(1000).optional(),
@@ -90,6 +105,7 @@ r.patch(
     const u = await one('SELECT * FROM users WHERE id = ?', [id]);
     if (!u) throw notFound('User');
     const b = parse(patchSchema, req.body);
+    if (b.role && u.role === 'client') throw badRequest("A client login's role can't be changed");
 
     // Never let the last active admin be demoted or disabled (lockout guard).
     const losingAdmin = u.role === 'admin' && ((b.role && b.role !== 'admin') || b.isActive === false);

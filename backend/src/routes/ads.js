@@ -47,28 +47,35 @@ async function assertAdvertiser(id) {
   if (id && !(await one('SELECT id FROM advertisers WHERE id = ?', [id]))) throw badRequest('Advertiser not found');
 }
 
+/**
+ * Create an 'uploading' ad row and a presigned PUT URL for its file. Shared with the client portal,
+ * whose uploads start with review 'pending'.
+ */
+export async function startUpload(b, userId, { review = 'approved' } = {}) {
+  const type = MIME_TYPES[b.mimeType];
+  if (!type) throw badRequest(`Unsupported file type ${b.mimeType}. Allowed: ${Object.keys(MIME_TYPES).join(', ')}`);
+  if (b.sizeBytes > config.maxUploadBytes) {
+    throw badRequest(`File exceeds ${Math.round(config.maxUploadBytes / 1048576)} MB limit`);
+  }
+  await assertAdvertiser(b.advertiserId);
+  const key = `ads/${randomUUID()}/${safeFilename(b.filename)}`;
+  const title = b.title ?? b.filename.replace(/\.[^.]+$/, '');
+  const ins = await query(
+    `INSERT INTO ads (title, type, mime_type, size_bytes, s3_key, status, uploaded_by, advertiser_id, review_status)
+     VALUES (?, ?, ?, ?, ?, 'uploading', ?, ?, ?)`,
+    [title, type, b.mimeType, b.sizeBytes, key, userId, b.advertiserId ?? null, review],
+  );
+  return {
+    adId: ins.insertId,
+    uploadUrl: await presignPut(key, b.mimeType),
+    headers: { 'Content-Type': b.mimeType },
+  };
+}
+
 r.post(
   '/upload-url',
   ah(async (req, res) => {
-    const b = parse(uploadSchema, req.body);
-    const type = MIME_TYPES[b.mimeType];
-    if (!type) throw badRequest(`Unsupported file type ${b.mimeType}. Allowed: ${Object.keys(MIME_TYPES).join(', ')}`);
-    if (b.sizeBytes > config.maxUploadBytes) {
-      throw badRequest(`File exceeds ${Math.round(config.maxUploadBytes / 1048576)} MB limit`);
-    }
-    await assertAdvertiser(b.advertiserId);
-    const key = `ads/${randomUUID()}/${safeFilename(b.filename)}`;
-    const title = b.title ?? b.filename.replace(/\.[^.]+$/, '');
-    const ins = await query(
-      `INSERT INTO ads (title, type, mime_type, size_bytes, s3_key, status, uploaded_by, advertiser_id)
-       VALUES (?, ?, ?, ?, ?, 'uploading', ?, ?)`,
-      [title, type, b.mimeType, b.sizeBytes, key, req.user.id, b.advertiserId ?? null],
-    );
-    res.status(201).json({
-      adId: ins.insertId,
-      uploadUrl: await presignPut(key, b.mimeType),
-      headers: { 'Content-Type': b.mimeType },
-    });
+    res.status(201).json(await startUpload(parse(uploadSchema, req.body), req.user.id));
   }),
 );
 
@@ -100,7 +107,7 @@ const metaFields = {
  * Validate (outside the transaction) and return a function that writes title/advertiser/campaign/
  * duration/run inside a transaction. Throws 400 on invalid input before anything is written.
  */
-async function prepareMeta(id, b) {
+export async function prepareMeta(id, b) {
   const run = b.run ? await mergeRun(id, b.run) : null;
   let advertiserId = b.advertiserId;
   if (b.campaignId) {
@@ -149,40 +156,48 @@ const completeSchema = z.object({
   ...metaFields,
 });
 
+/**
+ * Finish an upload: verify the stored file, save settings and mark the ad ready in one transaction.
+ * `extra` adds columns to that final update (the client portal sets its review fields there).
+ */
+export async function completeUpload(id, b, extra = {}) {
+  const ad = await one('SELECT * FROM ads WHERE id = ?', [id]);
+  if (!ad) throw notFound('Ad');
+  if (ad.status === 'ready') return;
+  if (ad.status !== 'uploading') throw conflict('Ad is archived');
+
+  const writeMeta = await prepareMeta(id, b);
+  const obj = await hashObject(ad.s3_key);
+  if (!obj) throw badRequest('Uploaded file not found in storage; upload it before calling complete');
+  if (obj.size > config.maxUploadBytes) {
+    await deleteObject(ad.s3_key).catch(() => {});
+    throw badRequest('Uploaded file exceeds the size limit');
+  }
+  await tx(async (q) => {
+    await writeMeta(q);
+    await updateById(
+      'ads',
+      id,
+      {
+        sha256: obj.sha256,
+        size_bytes: obj.size,
+        duration_ms: ad.type === 'video' ? b.durationMs ?? null : null, // dashboard reads it from <video> metadata
+        width: b.width ?? null,
+        height: b.height ?? null,
+        status: 'ready',
+        ...extra,
+      },
+      q,
+    );
+    await assignAdRef(q, id); // ELB-<ADVERTISER>-<NNN>, locked once given
+  });
+}
+
 r.post(
   '/:id/complete',
   ah(async (req, res) => {
     const id = idParam(req);
-    const b = parse(completeSchema, req.body);
-    const ad = await one('SELECT * FROM ads WHERE id = ?', [id]);
-    if (!ad) throw notFound('Ad');
-    if (ad.status === 'ready') return res.json(await getAd(id));
-    if (ad.status !== 'uploading') throw conflict('Ad is archived');
-
-    const writeMeta = await prepareMeta(id, b);
-    const obj = await hashObject(ad.s3_key);
-    if (!obj) throw badRequest('Uploaded file not found in storage; upload it before calling complete');
-    if (obj.size > config.maxUploadBytes) {
-      await deleteObject(ad.s3_key).catch(() => {});
-      throw badRequest('Uploaded file exceeds the size limit');
-    }
-    await tx(async (q) => {
-      await writeMeta(q);
-      await updateById(
-        'ads',
-        id,
-        {
-          sha256: obj.sha256,
-          size_bytes: obj.size,
-          duration_ms: ad.type === 'video' ? b.durationMs ?? null : null, // dashboard reads it from <video> metadata
-          width: b.width ?? null,
-          height: b.height ?? null,
-          status: 'ready',
-        },
-        q,
-      );
-      await assignAdRef(q, id); // ELB-<ADVERTISER>-<NNN>, locked once given
-    });
+    await completeUpload(id, parse(completeSchema, req.body));
     res.json(await getAd(id));
   }),
 );
@@ -197,6 +212,7 @@ const listSchema = z.object({
   status: z.enum(['uploading', 'ready', 'archived']).optional(),
   active: z.enum(['true', 'false']).optional(),
   deviceId: v.qId,
+  review: z.enum(['pending', 'approved', 'rejected']).optional(),
 });
 
 r.get(
@@ -216,6 +232,7 @@ r.get(
     if (f.advertiserId) add('a.advertiser_id = ?', f.advertiserId);
     if (f.campaignId) add('a.campaign_id = ?', f.campaignId);
     if (f.active) add('a.active = ?', f.active === 'true' ? 1 : 0);
+    if (f.review) add('a.review_status = ?', f.review);
     if (f.deviceId) {
       const d = await one('SELECT group_id FROM devices WHERE id = ?', [f.deviceId]);
       if (!d) throw notFound('Device');
@@ -299,6 +316,36 @@ r.patch(
         }
       }
     });
+    res.json(await getAd(id));
+  }),
+);
+
+// ---- review of client uploads ----
+r.post(
+  '/:id/approve',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    if ((await getAd(id)).status !== 'ready') throw conflict('Only uploaded ads can be approved');
+    await query(
+      "UPDATE ads SET review_status = 'approved', review_note = NULL, active = 1, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
+      [req.user.id, new Date(), id],
+    );
+    res.json(await getAd(id));
+  }),
+);
+
+const rejectSchema = z.object({ reason: z.string().trim().min(1, 'Give the client a reason').max(1000) });
+
+r.post(
+  '/:id/reject',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    if ((await getAd(id)).status !== 'ready') throw conflict('Only uploaded ads can be rejected');
+    const { reason } = parse(rejectSchema, req.body);
+    await query(
+      "UPDATE ads SET review_status = 'rejected', review_note = ?, active = 0, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
+      [reason, req.user.id, new Date(), id],
+    );
     res.json(await getAd(id));
   }),
 );

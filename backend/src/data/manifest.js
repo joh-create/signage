@@ -35,7 +35,7 @@ export async function loadManifest(deviceId, now = new Date()) {
   const rows = await query(
     `SELECT a.*, c.status AS campaign_status, c.start_date AS campaign_start, c.end_date AS campaign_end
      FROM ads a LEFT JOIN campaigns c ON c.id = a.campaign_id
-     WHERE a.status = 'ready' AND a.active = 1 AND ${TARGETS_DEVICE_SQL}`,
+     WHERE a.status = 'ready' AND a.active = 1 AND a.review_status = 'approved' AND ${TARGETS_DEVICE_SQL}`,
     [d.id, d.group_id ?? -1],
   );
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { config } from './config.js';
 import { pool } from './db.js';
-import { adminAuth, authAny } from './middleware/auth.js';
+import { adminAuth, authAny, clientAuth } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import authRoutes from './routes/auth.js';
 import deviceApi from './routes/device.js';
@@ -22,6 +22,7 @@ import settingsRoutes from './routes/settings.js';
 import publicRoutes from './routes/public.js';
 import submissionsRoutes from './routes/submissions.js';
 import usersRoutes from './routes/users.js';
+import clientRoutes from './routes/client.js';
 import { submitPageHtml } from './submitPage.js';
 import { requestContext } from './lib/requestContext.js';
 import { servesFiles } from './storage.js';
@@ -75,6 +76,9 @@ export function createApp() {
   // Authenticated for any role; each route enforces what admin/manager/agent may do.
   api.use('/submissions', authAny, submissionsRoutes);
   api.use('/users', authAny, usersRoutes);
+
+  // Client portal: advertiser logins, scoped to their own advertiser.
+  api.use('/client', clientAuth, clientRoutes);
 
   // Everything below requires an admin JWT (viewers are read-only).
   api.use(adminAuth);

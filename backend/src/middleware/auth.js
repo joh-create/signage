@@ -14,16 +14,26 @@ export const signToken = (user) =>
     expiresIn: config.jwtExpiresIn,
   });
 
-/** Admin JWT auth. Viewers are read-only (GET only). */
-export function adminAuth(req, _res, next) {
+/** Verify the bearer JWT and set req.user; returns an HttpError instead of throwing. */
+function verifyUser(req) {
   const token = bearer(req);
-  if (!token) return next(new HttpError(401, 'unauthorized', 'Missing bearer token'));
+  if (!token) return new HttpError(401, 'unauthorized', 'Missing bearer token');
   try {
     const p = jwt.verify(token, config.jwtSecret);
     req.user = { id: Number(p.sub), role: p.role, email: p.email, name: p.name };
+    return null;
   } catch {
-    return next(new HttpError(401, 'unauthorized', 'Invalid or expired token'));
+    return new HttpError(401, 'unauthorized', 'Invalid or expired token');
   }
+}
+
+const clientBlocked = () => new HttpError(403, 'forbidden', 'Client accounts can only use the client portal');
+
+/** Staff JWT auth for the admin API. Viewers/managers/agents are read-only (GET only); clients are refused. */
+export function adminAuth(req, _res, next) {
+  const err = verifyUser(req);
+  if (err) return next(err);
+  if (req.user.role === 'client') return next(clientBlocked());
   if (req.user.role !== 'admin' && req.method !== 'GET') {
     return next(new HttpError(403, 'forbidden', 'Read-only account'));
   }
@@ -31,21 +41,35 @@ export function adminAuth(req, _res, next) {
 }
 
 /**
- * JWT auth with no method restriction: sets req.user for any valid role. Per-route role checks
+ * Staff JWT auth with no method restriction: sets req.user for any staff role. Per-route role checks
  * (see requireRole / lib/scope.js) decide what each role may do. Used by /submissions and /users,
- * where managers and agents need to write within their scope.
+ * where managers and agents need to write within their scope. Clients are refused.
  */
 export function authAny(req, _res, next) {
-  const token = bearer(req);
-  if (!token) return next(new HttpError(401, 'unauthorized', 'Missing bearer token'));
-  try {
-    const p = jwt.verify(token, config.jwtSecret);
-    req.user = { id: Number(p.sub), role: p.role, email: p.email, name: p.name };
-  } catch {
-    return next(new HttpError(401, 'unauthorized', 'Invalid or expired token'));
-  }
+  const err = verifyUser(req);
+  if (err) return next(err);
+  if (req.user.role === 'client') return next(clientBlocked());
   next();
 }
+
+/** Any signed-in user, staff or client (e.g. GET /auth/me). */
+export function userAuth(req, _res, next) {
+  next(verifyUser(req) ?? undefined);
+}
+
+/**
+ * Client portal auth: only 'client' users, still active and linked to an advertiser. Sets
+ * req.client = { advertiserId }; every /client route is scoped to that advertiser.
+ */
+export const clientAuth = ah(async (req, _res, next) => {
+  const err = verifyUser(req);
+  if (err) throw err;
+  if (req.user.role !== 'client') throw new HttpError(403, 'forbidden', 'Client portal only');
+  const u = await one("SELECT advertiser_id FROM users WHERE id = ? AND is_active = 1 AND role = 'client'", [req.user.id]);
+  if (!u?.advertiser_id) throw new HttpError(401, 'unauthorized', 'Account is no longer active');
+  req.client = { advertiserId: Number(u.advertiser_id) };
+  next();
+});
 
 /** Guard a route to the given roles. */
 export const requireRole = (...roles) => (req, _res, next) =>

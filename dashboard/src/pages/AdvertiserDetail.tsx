@@ -10,6 +10,8 @@ import { ConfirmButton } from '../components/ConfirmButton';
 import { useToast } from '../components/Toast';
 import { adStatusLine, daysAgo, formatDuration, isoDate } from '../utils';
 import { AdvertiserModal } from './Advertisers';
+import { ClientLogins } from './ClientLogins';
+import { Badge } from '../components/StatusBadge';
 
 const last7 = () => ({ from: daysAgo(6), to: isoDate(new Date()), groupBy: 'ad' as const });
 
@@ -58,6 +60,8 @@ function AdvertiserAds({ id }: { id: number }) {
       </div>
 
       <AdGrid ads={ads} plays={plays.data?.rows} empty="No ads yet. Click “+ Add ad” to upload a photo or video." onSaved={reload} />
+
+      <ClientLogins advertiser={a} />
 
       {adding && <AdForm advertiserId={a.id} onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await reload(); }} />}
       {editing && (
@@ -114,7 +118,9 @@ function AdGrid({ ads, plays, empty, chooseAdvertiser, onSaved }: {
                 <div className="media-body">
                   {ad.refCode && <div className="ref-code" title="Ad reference">{ad.refCode}</div>}
                   <div className="strong ellipsis" title={ad.title}>{ad.title}</div>
-                  <div className={`small status-${status.tone}`}>{status.text}</div>
+                  {ad.reviewStatus === 'pending' ? <div><Badge tone="warn">Waiting for approval</Badge></div>
+                    : ad.reviewStatus === 'rejected' ? <div><Badge tone="bad">Rejected</Badge></div>
+                    : <div className={`small status-${status.tone}`}>{status.text}</div>}
                   <div className="muted small">
                     {ad.type === 'video' ? 'Video' : 'Photo'} · {formatDuration(ad.type === 'video' ? ad.durationMs : ad.defaultDurationMs)}
                     {' · '}{playsByAd.get(ad.id) ?? 0} plays last 7 days

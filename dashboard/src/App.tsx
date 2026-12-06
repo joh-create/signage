@@ -12,6 +12,9 @@ import { LeadsPage } from './pages/Leads';
 import { TeamPage } from './pages/Team';
 import { ReportsPage } from './pages/Reports';
 import { SettingsPage } from './pages/Settings';
+import { ApprovalsPage } from './pages/Approvals';
+import { ClientAdsPage } from './pages/ClientAds';
+import { ClientAnalyticsPage } from './pages/ClientAnalytics';
 
 export function App() {
   const { user, ready } = useAuth();
@@ -28,11 +31,26 @@ export function App() {
     );
   }
 
+  // Advertiser logins get only their own portal.
+  if (user.role === 'client') {
+    return (
+      <Routes>
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route element={<Layout />}>
+          <Route index element={<ClientAdsPage />} />
+          <Route path="analytics" element={<ClientAnalyticsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
+
   return (
     <Routes>
       <Route path="/login" element={<Navigate to="/" replace />} />
       <Route element={<Layout />}>
         <Route index element={<OverviewPage />} />
+        <Route path="approvals" element={<ApprovalsPage />} />
         <Route path="screens" element={<ScreensPage />} />
         <Route path="screens/:id" element={<ScreenDetailPage />} />
         <Route path="ads" element={<Navigate to="/advertisers" replace />} />

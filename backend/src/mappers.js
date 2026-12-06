@@ -14,7 +14,7 @@ const submissionUrl = (r) => {
   return `${base}/submit/${r.submission_token}`;
 };
 
-export const mapUser = (r) => ({ id: r.id, email: r.email, name: r.name, role: r.role });
+export const mapUser = (r) => ({ id: r.id, email: r.email, name: r.name, role: r.role, advertiserId: r.advertiser_id ?? null });
 
 export const mapVenue = (r) => ({
   id: r.id,
@@ -125,6 +125,11 @@ export const mapAd = async (r) => ({
   campaignId: r.campaign_id,
   campaignName: r.campaign_name ?? null,
   status: r.status,
+  /** pending (client upload awaiting review) | approved | rejected. Only approved ads play. */
+  reviewStatus: r.review_status ?? 'approved',
+  reviewNote: r.review_note ?? null,
+  clientNote: r.client_note ?? null,
+  reviewedAt: toIso(r.reviewed_at),
   run: mapRun(r),
   url: r.status === 'ready' ? await presignGet(r.s3_key, 3600) : null,
   createdAt: toIso(r.created_at),

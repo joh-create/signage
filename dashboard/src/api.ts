@@ -1,5 +1,5 @@
 import type {
-  Ad, AdRun, Advertiser, AppRelease, Command, CommandType, Device, DeviceDetail, Group, PlayerSettings, PlayerSettingsUpdate,
+  Ad, AdRun, Advertiser, ClientAd, ClientAdRequest, ClientMe, ClientScreen, ReviewStatus, AppRelease, Command, CommandType, Device, DeviceDetail, Group, PlayerSettings, PlayerSettingsUpdate,
   ReportQuery, ReportResult, Submission, SubmissionDetail, SubmissionStatus, Summary, TeamUser, TeamUserInput,
   UploadTarget, User, Venue,
 } from './types';
@@ -115,12 +115,14 @@ export const api = {
   adUploadUrl: (b: { filename: string; mimeType: string; sizeBytes: number; title?: string; advertiserId?: number | null }) =>
     post<UploadTarget & { adId: number }>('/ads/upload-url', b),
   completeAd: (id: number, b: { durationMs?: number; width?: number; height?: number } & AdSettings) => post<Ad>(`/ads/${id}/complete`, b),
-  ads: (q?: { advertiserId?: number | ''; status?: string; active?: boolean | ''; deviceId?: number }) =>
+  ads: (q?: { advertiserId?: number | ''; status?: string; active?: boolean | ''; deviceId?: number; review?: ReviewStatus }) =>
     get<Items<Ad>>(`/ads${qs(q)}`),
   ad: (id: number) => get<Ad>(`/ads/${id}`),
   updateAd: (id: number, b: AdSettings) =>
     patch<Ad>(`/ads/${id}`, b),
   deleteAd: (id: number) => del(`/ads/${id}`),
+  approveAd: (id: number) => post<Ad>(`/ads/${id}/approve`),
+  rejectAd: (id: number, reason: string) => post<Ad>(`/ads/${id}/reject`, { reason }),
 
   // Advertisers
   advertisers: () => get<Items<Advertiser>>('/advertisers'),
@@ -153,10 +155,23 @@ export const api = {
   rejectSubmission: (id: number, reason?: string) => post<Submission>(`/submissions/${id}/reject`, { reason }),
 
   // Team (users, roles, locations)
-  users: () => get<Items<TeamUser>>('/users'),
+  users: (q?: { advertiserId?: number }) => get<Items<TeamUser>>(`/users${qs(q)}`),
   createUser: (b: TeamUserInput) => post<TeamUser>('/users', b),
   updateUser: (id: number, b: TeamUserInput) => patch<TeamUser>(`/users/${id}`, b),
   deactivateUser: (id: number) => del(`/users/${id}`),
+
+  // Client portal (role 'client': everything is scoped to their own advertiser)
+  client: {
+    me: () => get<ClientMe>('/client/me'),
+    screens: () => get<Items<ClientScreen>>('/client/screens'),
+    ads: () => get<Items<ClientAd>>('/client/ads'),
+    uploadUrl: (b: { filename: string; mimeType: string; sizeBytes: number; title?: string }) =>
+      post<UploadTarget & { adId: number }>('/client/ads/upload-url', b),
+    complete: (id: number, b: ClientAdRequest) => post<ClientAd>(`/client/ads/${id}/complete`, b),
+    withdraw: (id: number) => del(`/client/ads/${id}`),
+    report: (q: ReportQuery) => get<ReportResult>(`/client/reports/plays${qs({ ...q })}`),
+    reportCsv: async (q: ReportQuery): Promise<Blob> => (await raw('GET', `/client/reports/plays.csv${qs({ ...q })}`)).blob(),
+  },
 };
 
 /** PUT a file to a presigned URL with progress reporting (fetch has no upload progress). */

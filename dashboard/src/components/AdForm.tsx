@@ -122,6 +122,13 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
     <Modal title={ad ? ad.title : 'Add ad'} onClose={busy ? () => {} : onClose} wide>
       <form className="form" onSubmit={submit}>
         {error && <div className="alert alert-error">{error}</div>}
+        {ad && ad.reviewStatus !== 'approved' && (
+          <div className="alert alert-warn">
+            {ad.reviewStatus === 'pending'
+              ? 'Uploaded by the client and waiting for approval. It won’t play until you approve it on the Approvals page; you can adjust screens and schedule here first.'
+              : `Rejected: ${ad.reviewNote ?? ''} It won’t play unless you approve it on the Approvals page.`}
+          </div>
+        )}
         {ad && (
           <div className="small muted">
             Ad reference:{' '}

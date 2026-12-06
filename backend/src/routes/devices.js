@@ -83,7 +83,7 @@ r.get(
       query('SELECT * FROM heartbeats WHERE device_id = ? ORDER BY received_at DESC LIMIT 30', [id]),
       query('SELECT * FROM commands WHERE device_id = ? ORDER BY id DESC LIMIT 20', [id]),
       query(
-        `${AD_SELECT} WHERE a.status = 'ready' AND a.active = 1 AND ${TARGETS_DEVICE_SQL} ORDER BY a.priority DESC, a.id`,
+        `${AD_SELECT} WHERE a.status = 'ready' AND a.active = 1 AND a.review_status = 'approved' AND ${TARGETS_DEVICE_SQL} ORDER BY a.priority DESC, a.id`,
         [id, device.groupId ?? -1],
       ),
     ]);

@@ -143,7 +143,7 @@ export function ReportsPage() {
   );
 }
 
-function ReportTable({ title, result, loading }: { title: string; result: ReportResult | undefined; loading: boolean }) {
+export function ReportTable({ title, result, loading }: { title: string; result: ReportResult | undefined; loading: boolean }) {
   const rows = [...(result?.rows ?? [])].sort((a, b) => b.plays - a.plays);
   const max = rows[0]?.plays ?? 0;
   return (

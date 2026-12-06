@@ -59,7 +59,7 @@ export function TeamPage() {
                     <div className="muted small">{u.email}</div>
                     {!u.isActive && <Badge tone="muted">Deactivated</Badge>}
                   </td>
-                  <td data-label="Role"><Badge tone={ROLE_TONE[u.role]}>{u.role}</Badge></td>
+                  <td data-label="Role"><Badge tone={ROLE_TONE[u.role as Role]}>{u.role}</Badge></td>
                   <td data-label="Locations" className="small">
                     {u.role === 'admin' || u.role === 'viewer'
                       ? <span className="muted">All</span>
@@ -124,7 +124,7 @@ function UserModal({
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>(user?.role ?? 'agent');
+  const [role, setRole] = useState<Role>((user?.role as Role | undefined) ?? 'agent');
   const [venueIds, setVenueIds] = useState<number[]>(user?.venueIds ?? []);
   const [active, setActive] = useState(user?.isActive ?? true);
 

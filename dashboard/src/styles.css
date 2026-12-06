@@ -397,3 +397,21 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 /* Company ad reference (ELB-ACME-007) and advertiser code chips */
 .ref-code { display: inline-block; width: fit-content; font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--primary-strong); background: var(--primary-soft); border-radius: 6px; padding: 0.1rem 0.4rem; vertical-align: middle; white-space: nowrap; user-select: all; }
 .ref-code-lg { font-size: 0.85rem; }
+
+/* Approvals queue + client portal */
+.nav-badge { margin-left: auto; min-width: 1.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 1.35rem; }
+.approval-list { display: grid; gap: 1rem; }
+.approval-card { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 1.25rem; align-items: start; }
+.approval-media { background: #0f0a1e; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; }
+.approval-media img, .approval-media video { width: 100%; height: 100%; object-fit: contain; }
+.approval-body { display: grid; gap: 0.6rem; min-width: 0; }
+.approval-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 1.05rem; }
+.approval-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0; font-size: 0.9rem; }
+.approval-facts dt { color: var(--muted); }
+.approval-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.approval-actions { margin-top: 0.25rem; }
+.quote { border-left: 3px solid var(--primary-soft); padding-left: 0.6rem; font-style: italic; white-space: pre-wrap; }
+.input-row { display: flex; gap: 0.5rem; }
+.input-row .input { flex: 1; min-width: 0; }
+.code-block { background: #f6f4fb; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all; margin: 0; }
+@media (max-width: 760px) { .approval-card { grid-template-columns: 1fr; } }

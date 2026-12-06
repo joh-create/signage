@@ -1,15 +1,17 @@
 // Mirrors docs/architecture.md + docs/rotation-v2.md — keep in sync.
 
 export type Role = 'admin' | 'manager' | 'agent' | 'viewer';
-export interface User { id: number; email: string; name: string; role: Role }
+/** Staff roles plus 'client' (an advertiser's own login to the client portal). */
+export type UserRole = Role | 'client';
+export interface User { id: number; email: string; name: string; role: UserRole; advertiserId: number | null }
 
 /** A team login (admin / manager / agent / viewer), with the venues (locations) they cover. */
 export interface TeamUser {
-  id: number; email: string; name: string; role: Role; isActive: boolean;
+  id: number; email: string; name: string; role: UserRole; isActive: boolean; advertiserId: number | null;
   venueIds: number[]; lastLoginAt: string | null; createdAt: string;
 }
 export interface TeamUserInput {
-  email?: string; password?: string; name?: string; role?: Role; isActive?: boolean; venueIds?: number[];
+  email?: string; password?: string; name?: string; role?: UserRole; isActive?: boolean; venueIds?: number[]; advertiserId?: number;
 }
 
 export type SubmissionStatus = 'new' | 'assigned' | 'approved' | 'rejected' | 'played' | 'expired';
@@ -114,6 +116,27 @@ export interface Ad {
   campaignId: number | null; campaignName: string | null;
   status: AdStatus; url: string | null; createdAt: string;
   run: AdRun;
+  /** Client uploads wait for review; only approved ads play. */
+  reviewStatus: ReviewStatus; reviewNote: string | null; clientNote: string | null; reviewedAt: string | null;
+}
+
+export type ReviewStatus = 'pending' | 'approved' | 'rejected';
+
+/** An ad as the client portal shows it. */
+export interface ClientAd {
+  id: number; refCode: string | null; title: string; type: AdType; url: string | null;
+  durationMs: number | null; defaultDurationMs: number;
+  reviewStatus: ReviewStatus; reviewNote: string | null; clientNote: string | null; reviewedAt: string | null;
+  active: boolean; startDate: string | null; endDate: string | null; targetAll: boolean;
+  /** Screen names it runs on (empty with targetAll). */
+  screens: string[];
+  plays30d: number; createdAt: string;
+}
+export interface ClientScreen { id: number; name: string; venueName: string | null; city: string | null }
+export interface ClientMe { user: { id: number; name: string; email: string }; advertiser: { id: number; name: string; code: string | null } }
+export interface ClientAdRequest {
+  durationMs?: number; width?: number; height?: number; title?: string;
+  targetAll: boolean; deviceIds: number[]; startDate: string | null; endDate: string | null; note?: string;
 }
 
 /** Per-ad run rules (docs/rotation-v2.md). */

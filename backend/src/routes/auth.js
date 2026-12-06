@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query, one } from '../db.js';
 import { ah, parse, HttpError } from '../lib/http.js';
-import { adminAuth, signToken } from '../middleware/auth.js';
+import { userAuth, signToken } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { mapUser } from '../mappers.js';
 
@@ -28,7 +28,7 @@ r.post(
 
 r.get(
   '/me',
-  adminAuth,
+  userAuth,
   ah(async (req, res) => {
     const u = await one('SELECT * FROM users WHERE id = ? AND is_active = 1', [req.user.id]);
     if (!u) throw new HttpError(401, 'unauthorized', 'User no longer active');

@@ -168,7 +168,7 @@ export const DEFAULT_RUN: AdRun = {
 };
 
 /** Today's date in the browser's timezone, YYYY-MM-DD. */
-const localToday = () => new Date().toLocaleDateString('en-CA');
+export const localToday = () => new Date().toLocaleDateString('en-CA');
 
 /** One plain-language status line for an ad card, e.g. 'Playing · 3× per loop · All screens · Weekdays 06:00–10:00'. */
 export function adStatusLine(ad: { status: string; run: RunLike }): { text: string; tone: 'ok' | 'warn' | 'muted' } {
@@ -181,4 +181,24 @@ export function adStatusLine(ad: { status: string; run: RunLike }): { text: stri
   const parts = ['Playing', `${run.playsPerLoop}× per loop`, targetSummary(run), whenSummary(run)];
   if (run.endDate) parts.push(`until ${formatDateRange(run.endDate, run.endDate)}`);
   return { text: parts.join(' · '), tone: 'ok' };
+}
+
+/** Status of an ad as a client sees it (review first, then whether it is running). */
+export function clientAdStatus(ad: {
+  reviewStatus: 'pending' | 'approved' | 'rejected'; active: boolean; startDate: string | null; endDate: string | null;
+}): { label: string; tone: 'ok' | 'bad' | 'warn' | 'info' | 'muted' } {
+  if (ad.reviewStatus === 'pending') return { label: 'Waiting for approval', tone: 'warn' };
+  if (ad.reviewStatus === 'rejected') return { label: 'Not approved', tone: 'bad' };
+  const today = localToday();
+  if (ad.endDate && ad.endDate < today) return { label: 'Ended', tone: 'muted' };
+  if (!ad.active) return { label: 'Paused', tone: 'muted' };
+  if (ad.startDate && ad.startDate > today) return { label: `Starts ${formatDateRange(ad.startDate, ad.startDate)}`, tone: 'info' };
+  return { label: 'Live', tone: 'ok' };
+}
+
+/** "Screen A, Screen B +3 more" (or "All screens"). */
+export function screensLabel(targetAll: boolean, names: string[], max = 3): string {
+  if (targetAll) return 'All screens';
+  if (!names.length) return 'No screens';
+  return names.length > max ? `${names.slice(0, max).join(', ')} +${names.length - max} more` : names.join(', ');
 }
