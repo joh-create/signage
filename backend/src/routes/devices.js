@@ -125,17 +125,26 @@ r.patch(
       submission_enabled: b.submissionEnabled === undefined ? undefined : b.submissionEnabled ? 1 : 0,
       ...(b.status === 'disabled' ? { online: 0 } : {}),
     });
+    // Toggling the QR on/off should show/hide on the screen promptly, not at the next manifest sync.
+    if (b.submissionEnabled !== undefined && current.status === 'active') {
+      await createCommands([id], 'refresh_playlist', null, req.user.id).catch(() => {});
+    }
     res.json(await getDevice(id));
   }),
 );
 
 // Rotate a screen's public QR token (invalidates the old QR, e.g. if it leaked).
+// The screen is told to refresh at once, so the new QR appears within a command poll
+// (~30 s) instead of waiting for the next manifest sync.
 r.post(
   '/:id/submission-token',
   ah(async (req, res) => {
     const id = idParam(req);
-    await getDevice(id);
+    const device = await getDevice(id);
     await updateById('devices', id, { submission_token: randomToken(18) });
+    if (device.status === 'active') {
+      await createCommands([id], 'refresh_playlist', null, req.user.id).catch(() => {});
+    }
     res.json(await getDevice(id));
   }),
 );
