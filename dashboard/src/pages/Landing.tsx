@@ -9,7 +9,7 @@ const BRAND_TAGLINE = 'Digital screen advertising';
 interface Stats { screens: number; locations: number; cities: number }
 
 const STEPS = [
-  { n: '1', title: 'Upload your ad', text: 'Sign in to your portal, upload a photo or video and choose the screens and dates you want.' },
+  { n: '1', title: 'Register & upload', text: 'Create your account. Once approved, upload a photo or video and choose the screens and dates you want.' },
   { n: '2', title: 'We review it', text: 'Our team checks every ad before it goes live, so it looks right on the big screen.' },
   { n: '3', title: 'It plays, you track it', text: 'Your ad runs on screen and every play is logged. See plays by day, screen and location.' },
 ];
@@ -59,7 +59,10 @@ export function LandingPage() {
             <span className="landing-logo" aria-hidden>{BRAND}</span>
             <span className="landing-brand-text">{BRAND_TAGLINE}</span>
           </a>
-          <Link to="/login" className="btn btn-primary">Client login</Link>
+          <div className="landing-nav-actions">
+            <Link to="/register" className="btn landing-btn-ghost">Register</Link>
+            <Link to="/login" className="btn btn-primary">Client login</Link>
+          </div>
         </div>
       </header>
 
@@ -72,7 +75,7 @@ export function LandingPage() {
               Upload your ad, we approve it, and it plays on our screens. Track every play from your own advertiser portal.
             </p>
             <div className="landing-cta">
-              <Link to="/login" className="btn btn-primary btn-lg">Client login</Link>
+              <Link to="/register" className="btn btn-primary btn-lg">Start advertising</Link>
               <a href="#how" className="btn btn-lg landing-btn-ghost">How it works</a>
             </div>
             {statItems.length > 0 && (
@@ -136,11 +139,11 @@ export function LandingPage() {
         <div className="landing-wrap">
           <div className="landing-band">
             <div>
-              <h2>Already advertising with us?</h2>
-              <p>Sign in to upload new ads, follow their approval and see your plays.</p>
-              <p className="landing-band-note">New advertiser? Ask our team to set up your login.</p>
+              <h2>Ready to advertise?</h2>
+              <p>Register in a minute. We approve your account, then you can upload ads and track every play.</p>
+              <p className="landing-band-note">Already have an account? <Link to="/login">Sign in</Link></p>
             </div>
-            <Link to="/login" className="btn btn-lg landing-btn-light">Client login</Link>
+            <Link to="/register" className="btn btn-lg landing-btn-light">Register now</Link>
           </div>
         </div>
       </section>

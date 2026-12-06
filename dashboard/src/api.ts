@@ -1,4 +1,5 @@
 import type {
+  RegisterInput, Signup,
   Ad, AdRun, Advertiser, ClientAd, ClientAdRequest, ClientMe, ClientScreen, ReviewStatus, AppRelease, Command, CommandType, Device, DeviceDetail, Group, PlayerSettings, PlayerSettingsUpdate,
   ReportQuery, ReportResult, Submission, SubmissionDetail, SubmissionStatus, Summary, TeamUser, TeamUserInput,
   UploadTarget, User, Venue,
@@ -83,6 +84,7 @@ export const api = {
   // Auth
   login: (email: string, password: string) => post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => get<{ user: User }>('/auth/me'),
+  register: (b: RegisterInput) => post<{ ok: true }>('/public/register', b),
   summary: () => get<Summary>('/dashboard/summary'),
 
   // Venues & groups
@@ -159,6 +161,11 @@ export const api = {
   createUser: (b: TeamUserInput) => post<TeamUser>('/users', b),
   updateUser: (id: number, b: TeamUserInput) => patch<TeamUser>(`/users/${id}`, b),
   deactivateUser: (id: number) => del(`/users/${id}`),
+
+  // Advertiser self-registrations (staff review)
+  signups: (status: ReviewStatus = 'pending') => get<Items<Signup>>(`/signups${qs({ status })}`),
+  approveSignup: (id: number, advertiserId?: number | null) => post<Signup>(`/signups/${id}/approve`, advertiserId ? { advertiserId } : {}),
+  rejectSignup: (id: number, reason?: string) => post<Signup>(`/signups/${id}/reject`, { reason }),
 
   // Client portal (role 'client': everything is scoped to their own advertiser)
   client: {

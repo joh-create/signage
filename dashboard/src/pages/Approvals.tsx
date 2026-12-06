@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import type { Ad, ReviewStatus } from '../types';
+import { SignupQueue } from './SignupQueue';
 import { AdForm } from '../components/AdForm';
 import { Badge } from '../components/StatusBadge';
 import { Empty, ErrorBox, Field, Loading, PageHeader } from '../components/common';
@@ -15,8 +16,9 @@ import { classNames, formatDateRange, formatDateTime, formatDuration, screensLab
 export function ApprovalsPage() {
   const { canEdit } = useAuth();
   const toast = useToast();
-  const [tab, setTab] = useState<ReviewStatus>('pending');
-  const ads = useAsync(() => api.ads({ review: tab }), [tab]);
+  const [tab, setTab] = useState<ReviewStatus | 'signups'>('pending');
+  const ads = useAsync(() => (tab === 'signups' ? Promise.resolve({ items: [] as Ad[] }) : api.ads({ review: tab })), [tab]);
+  const signupCount = useAsync(() => api.signups('pending').then((r) => r.items.length), [tab]);
   const devices = useAsync(() => api.devices(), []);
   const groups = useAsync(() => api.groups(), []);
   const [editing, setEditing] = useState<Ad | null>(null);
@@ -48,11 +50,18 @@ export function ApprovalsPage() {
 
   return (
     <>
-      <PageHeader title="Approvals" subtitle="Ads uploaded by clients in the advertiser portal. Nothing plays until you approve it." />
+      <PageHeader title="Approvals" subtitle="New advertiser registrations and ads uploaded by clients. Nothing plays until you approve it." />
       <div className="segmented">
-        <button type="button" className={classNames(tab === 'pending' && 'active')} onClick={() => setTab('pending')}>Waiting</button>
-        <button type="button" className={classNames(tab === 'rejected' && 'active')} onClick={() => setTab('rejected')}>Rejected</button>
+        <button type="button" className={classNames(tab === 'pending' && 'active')} onClick={() => setTab('pending')}>Ads waiting</button>
+        <button type="button" className={classNames(tab === 'rejected' && 'active')} onClick={() => setTab('rejected')}>Rejected ads</button>
+        <button type="button" className={classNames(tab === 'signups' && 'active')} onClick={() => setTab('signups')}>
+          New clients{signupCount.data ? ` (${signupCount.data})` : ''}
+        </button>
       </div>
+      {tab === 'signups' ? (
+        <SignupQueue onChange={() => void signupCount.reload()} />
+      ) : (
+      <>
       <ErrorBox error={ads.error} onRetry={ads.reload} />
       {ads.loading && !ads.data ? (
         <Loading />
@@ -100,6 +109,8 @@ export function ApprovalsPage() {
             </section>
           ))}
         </div>
+      )}
+      </>
       )}
       {editing && (
         <AdForm ad={editing} onClose={() => setEditing(null)}

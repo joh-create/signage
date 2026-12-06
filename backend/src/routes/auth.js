@@ -18,6 +18,17 @@ r.post(
     const { email, password } = parse(loginSchema, req.body);
     const u = await one('SELECT * FROM users WHERE email = ? AND is_active = 1', [email]);
     if (!u || !(await bcrypt.compare(password, u.password_hash))) {
+      // A self-registered advertiser not approved yet: say so (only with the right password).
+      const s = u ? null : await one('SELECT status, password_hash FROM client_signups WHERE email = ? ORDER BY id DESC LIMIT 1', [email]);
+      if (s && s.status !== 'approved' && (await bcrypt.compare(password, s.password_hash))) {
+        throw new HttpError(
+          403,
+          'not_approved',
+          s.status === 'pending'
+            ? 'Your registration is waiting for approval. You can sign in once our team approves it.'
+            : 'Your registration was not approved. Please contact us for details.',
+        );
+      }
       throw new HttpError(401, 'unauthorized', 'Invalid email or password');
     }
     await query('UPDATE users SET last_login_at = ? WHERE id = ?', [new Date(), u.id]);

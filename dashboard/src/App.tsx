@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { Loading } from './components/common';
 import { LoginPage } from './pages/Login';
 import { LandingPage } from './pages/Landing';
+import { RegisterPage } from './pages/Register';
 import { OverviewPage } from './pages/Overview';
 import { ScreensPage } from './pages/Screens';
 import { ScreenDetailPage } from './pages/ScreenDetail';
@@ -28,6 +29,7 @@ export function App() {
       <Routes>
         <Route index element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="*" element={<Navigate to="/login" replace state={{ from: location.pathname }} />} />
       </Routes>
     );

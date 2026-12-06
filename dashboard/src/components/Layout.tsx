@@ -36,7 +36,10 @@ export function Layout() {
 
   // Ads waiting for review (staff only), refreshed on navigation and every minute.
   const pending = useAsync(
-    () => (isClient ? Promise.resolve(0) : api.ads({ review: 'pending' }).then((r) => r.items.length)),
+    () =>
+      isClient
+        ? Promise.resolve(0)
+        : Promise.all([api.ads({ review: 'pending' }), api.signups('pending')]).then(([a, s]) => a.items.length + s.items.length),
     [isClient, location.pathname],
     60_000,
   );

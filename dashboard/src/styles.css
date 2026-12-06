@@ -482,3 +482,20 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
   .landing-brand-text { display: none; }
   .landing-band { padding: 1.75rem; }
 }
+
+/* Registration + new-client review */
+.landing-nav-actions { display: flex; gap: 0.5rem; }
+.landing-band-note a { color: #fff; text-decoration: underline; }
+.login-alt { text-align: center; margin: 0; }
+.register-card { max-width: 620px; }
+.register-card .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.register-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+.register-done-icon { width: 3.2rem; height: 3.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); font-size: 1.6rem; font-weight: 800; margin: 0 auto; }
+.register-card h1 + p { margin: 0; }
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.signup-card { display: grid; gap: 0.6rem; }
+.signup-filter { margin-bottom: 0.75rem; }
+.push-left-auto { margin-left: auto; }
+@media (max-width: 560px) {
+  .register-card .form-row { grid-template-columns: 1fr; }
+}

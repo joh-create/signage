@@ -42,6 +42,7 @@ export function LoginPage() {
           <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <p className="small muted login-alt">New advertiser? <Link to="/register">Create an account</Link></p>
       </form>
     </div>
   );

@@ -23,6 +23,7 @@ import publicRoutes from './routes/public.js';
 import submissionsRoutes from './routes/submissions.js';
 import usersRoutes from './routes/users.js';
 import clientRoutes from './routes/client.js';
+import signupsRoutes, { publicSignupRouter } from './routes/signups.js';
 import { submitPageHtml } from './submitPage.js';
 import { requestContext } from './lib/requestContext.js';
 import { servesFiles } from './storage.js';
@@ -72,6 +73,7 @@ export function createApp() {
   api.use('/auth', authRoutes);
   api.use('/device', deviceApi);
   api.use('/public', publicRoutes); // no auth: the per-screen QR form
+  api.use('/public', publicSignupRouter); // no auth: advertiser self-registration
 
   // Authenticated for any role; each route enforces what admin/manager/agent may do.
   api.use('/submissions', authAny, submissionsRoutes);
@@ -94,6 +96,7 @@ export function createApp() {
   api.use('/app-releases', appReleases);
   api.use('/dashboard', dashboard);
   api.use('/settings', settingsRoutes);
+  api.use('/signups', signupsRoutes);
 
   app.use('/api/v1', api);
 

@@ -122,6 +122,18 @@ export interface Ad {
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
+/** A self-registration from the public site, waiting for staff approval. */
+export interface Signup {
+  id: number; companyName: string; contactName: string; email: string; phone: string;
+  city: string | null; businessType: string | null; message: string | null;
+  status: ReviewStatus; reviewNote: string | null; advertiserId: number | null; advertiserName: string | null;
+  reviewedAt: string | null; createdAt: string;
+}
+export interface RegisterInput {
+  companyName: string; contactName: string; email: string; phone: string; password: string;
+  city?: string; businessType?: string; message?: string; website?: string;
+}
+
 /** An ad as the client portal shows it. */
 export interface ClientAd {
   id: number; refCode: string | null; title: string; type: AdType; url: string | null;
