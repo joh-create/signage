@@ -31,6 +31,19 @@ async function screenForToken(token) {
   return d;
 }
 
+// Network size for the public landing page: counts only, no names or locations.
+r.get(
+  '/stats',
+  ah(async (_req, res) => {
+    const row = await one(
+      `SELECT COUNT(*) AS screens, COUNT(DISTINCT d.venue_id) AS locations, COUNT(DISTINCT v.city) AS cities
+       FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.status = 'active'`,
+    );
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json({ screens: Number(row.screens), locations: Number(row.locations), cities: Number(row.cities) });
+  }),
+);
+
 // What the form shows at the top ("Submit your ad for …"). No sensitive data.
 r.get(
   '/screen/:token',

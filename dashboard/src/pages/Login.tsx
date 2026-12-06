@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { errorMessage } from '../api';
 
@@ -29,8 +29,9 @@ export function LoginPage() {
   return (
     <div className="center-screen login-bg">
       <form className="card login-card" onSubmit={submit}>
-        <h1>Signage Admin</h1>
-        <p className="muted">Sign in to manage your screens.</p>
+        <Link to="/" className="small">← Back to home</Link>
+        <h1>Sign in</h1>
+        <p className="muted">Advertisers and team members sign in here.</p>
         {error && <div className="alert alert-error">{error}</div>}
         <label className="field">
           <span className="field-label">Email</span>

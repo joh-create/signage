@@ -3,6 +3,7 @@ import { useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { Loading } from './components/common';
 import { LoginPage } from './pages/Login';
+import { LandingPage } from './pages/Landing';
 import { OverviewPage } from './pages/Overview';
 import { ScreensPage } from './pages/Screens';
 import { ScreenDetailPage } from './pages/ScreenDetail';
@@ -25,6 +26,7 @@ export function App() {
   if (!user) {
     return (
       <Routes>
+        <Route index element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/login" replace state={{ from: location.pathname }} />} />
       </Routes>
