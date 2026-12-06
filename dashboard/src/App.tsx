@@ -8,6 +8,8 @@ import { ScreensPage } from './pages/Screens';
 import { ScreenDetailPage } from './pages/ScreenDetail';
 import { AdvertiserDetailPage } from './pages/AdvertiserDetail';
 import { AdvertisersPage } from './pages/Advertisers';
+import { LeadsPage } from './pages/Leads';
+import { TeamPage } from './pages/Team';
 import { ReportsPage } from './pages/Reports';
 import { SettingsPage } from './pages/Settings';
 
@@ -37,6 +39,8 @@ export function App() {
         <Route path="media" element={<Navigate to="/advertisers" replace />} />
         <Route path="advertisers" element={<AdvertisersPage />} />
         <Route path="advertisers/:id" element={<AdvertiserDetailPage />} />
+        <Route path="leads" element={<LeadsPage />} />
+        {(user.role === 'admin' || user.role === 'manager') && <Route path="team" element={<TeamPage />} />}
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

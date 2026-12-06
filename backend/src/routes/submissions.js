@@ -165,7 +165,8 @@ r.post(
 
     await tx(async (q) => {
       if (row.ad_id) await q("UPDATE ads SET status = 'archived', active = 0 WHERE id = ?", [row.ad_id]);
-      await updateById('submissions', id, { status: 'rejected' }, q);
+      // Clear the stored key too, so the lead no longer reports a creative URL to a now-deleted object.
+      await updateById('submissions', id, { status: 'rejected', s3_key: null }, q);
       await logEvent(id, req.user.id, 'rejected', b.reason || null, q);
     });
     // Free the storage the trial creative used (leads are kept; the file is not needed once rejected).

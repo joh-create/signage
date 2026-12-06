@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 
-const NAV = [
+import type { Role } from '../types';
+
+const NAV: { to: string; label: string; icon: string; end?: boolean; roles?: Role[] }[] = [
   { to: '/', label: 'Overview', icon: '◧', end: true },
+  { to: '/leads', label: 'Leads', icon: '✦' },
   { to: '/screens', label: 'Screens', icon: '▭' },
   { to: '/advertisers', label: 'Advertisers', icon: '★' },
+  { to: '/team', label: 'Team', icon: '👥', roles: ['admin', 'manager'] },
   { to: '/reports', label: 'Reports', icon: '▤' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
 ];
@@ -27,7 +31,7 @@ export function Layout() {
       <aside className="sidebar">
         <div className="brand sidebar-brand">Signage Admin</div>
         <nav>
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.roles || (user && n.roles.includes(user.role))).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               <span className="nav-icon" aria-hidden>{n.icon}</span>
               {n.label}

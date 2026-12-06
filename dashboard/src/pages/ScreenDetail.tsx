@@ -12,6 +12,7 @@ import { CommandStatusBadge, DeviceStatusBadge } from '../components/StatusBadge
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Modal } from '../components/Modal';
 import { IdSelect } from '../components/Selects';
+import { Qr } from '../components/Qr';
 import { useToast } from '../components/Toast';
 import { formatDateRange, formatDateTime, formatDuration, formatMb, formatUptime, signalLabel, timeAgo, whenSummary } from '../utils';
 import { COMMAND_LABELS } from './Screens';
@@ -98,6 +99,8 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
           </div>
         </Card>
       </div>
+
+      {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
 
       <HealthChart device={d} />
 
@@ -220,6 +223,81 @@ function MoveServerButton({ onSend }: { onSend: (url: string) => Promise<void> }
     >
       Move to server…
     </ConfirmButton>
+  );
+}
+
+/** The screen's live "scan to advertise" QR. Each screen has a unique code so leads are tagged to it. */
+function AdvertiseCard({ device: d, canEdit, reload }: { device: DeviceDetail; canEdit: boolean; reload: () => Promise<void> }) {
+  const toast = useToast();
+  const [enabled, setEnabled] = useState(d.submissionEnabled);
+  const url = d.submissionUrl;
+
+  const toggle = async (on: boolean) => {
+    setEnabled(on);
+    try {
+      await api.updateDevice(d.id, { submissionEnabled: on });
+      toast(on ? 'QR enabled — it shows on the screen within ~30 s' : 'QR disabled');
+      await reload();
+    } catch {
+      setEnabled(!on);
+      toast('Could not change the QR setting', 'error');
+    }
+  };
+
+  const copy = async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied');
+    } catch {
+      toast('Could not copy', 'error');
+    }
+  };
+
+  return (
+    <Card title="Advertise on this screen (QR)">
+      <div className="advertise-grid">
+        <div className="advertise-qr">
+          {url && enabled ? <Qr value={url} size={200} /> : <div className="qr-skeleton" style={{ width: 200, height: 200, display: 'grid', placeItems: 'center' }}><span className="muted small">QR off</span></div>}
+        </div>
+        <div className="grow min0">
+          <p className="muted">
+            A business owner scans this code, fills in a short form and uploads a trial ad (image, or video up to 1 minute).
+            It arrives under <Link to="/leads">Leads</Link>. Approve it and it plays once on this screen.
+          </p>
+          <label className="switch-row">
+            <input type="checkbox" className="switch" checked={enabled} disabled={!canEdit} onChange={(e) => void toggle(e.target.checked)} />
+            <span><strong>{enabled ? 'QR live on screen' : 'QR hidden'}</strong></span>
+          </label>
+          {url && (
+            <>
+              <div className="field-label mt">Public link</div>
+              <code className="code-inline break">{url}</code>
+              <div className="link-row">
+                <button className="btn btn-sm" onClick={copy}>Copy link</button>
+                <a className="btn btn-sm" href={url} target="_blank" rel="noreferrer">Open form</a>
+                {canEdit && (
+                  <ConfirmButton
+                    className="btn btn-sm"
+                    title="Generate a new QR code?"
+                    message="The old QR code and link stop working immediately. Reprint anything that shows the old code."
+                    confirmLabel="Regenerate"
+                    danger
+                    onConfirm={async () => {
+                      await api.rotateSubmissionToken(d.id);
+                      toast('New QR code generated');
+                      await reload();
+                    }}
+                  >
+                    Regenerate
+                  </ConfirmButton>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }
 

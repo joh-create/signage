@@ -1,7 +1,39 @@
 // Mirrors docs/architecture.md + docs/rotation-v2.md — keep in sync.
 
-export type Role = 'admin' | 'viewer';
+export type Role = 'admin' | 'manager' | 'agent' | 'viewer';
 export interface User { id: number; email: string; name: string; role: Role }
+
+/** A team login (admin / manager / agent / viewer), with the venues (locations) they cover. */
+export interface TeamUser {
+  id: number; email: string; name: string; role: Role; isActive: boolean;
+  venueIds: number[]; lastLoginAt: string | null; createdAt: string;
+}
+export interface TeamUserInput {
+  email?: string; password?: string; name?: string; role?: Role; isActive?: boolean; venueIds?: number[];
+}
+
+export type SubmissionStatus = 'new' | 'assigned' | 'approved' | 'rejected' | 'played' | 'expired';
+export type SubmissionCreative = 'image' | 'video';
+
+/** A self-serve trial lead: a business owner scanned a screen's QR and uploaded an ad. */
+export interface Submission {
+  id: number;
+  deviceId: number | null; deviceName: string | null;
+  venueId: number | null; venueName: string | null;
+  contactName: string; phone: string; email: string | null;
+  companyName: string | null; businessType: string | null;
+  creativeType: SubmissionCreative | null; mimeType: string | null;
+  sizeBytes: number | null; durationMs: number | null;
+  status: SubmissionStatus;
+  assignedTo: number | null; assignedName: string | null;
+  adId: number | null; note: string | null;
+  creativeUrl: string | null;
+  createdAt: string; updatedAt: string | null; approvedAt: string | null; playedAt: string | null;
+}
+export interface SubmissionEvent {
+  id: number; type: string; detail: string | null; userId: number | null; userName: string | null; createdAt: string;
+}
+export interface SubmissionDetail extends Submission { events: SubmissionEvent[] }
 
 export interface Venue {
   id: number; name: string; address: string | null; city: string | null; timezone: string; deviceCount: number;
@@ -16,6 +48,9 @@ export interface Device {
   soundEnabled: boolean;
   /** 0–100 % of the TV's media volume; null = the TV's own volume is left alone. */
   volume: number | null;
+  /** Per-screen QR lead capture: whether the "scan to advertise" code is live, and its public form URL. */
+  submissionEnabled: boolean;
+  submissionUrl: string | null;
   venueId: number | null; venueName: string | null;
   groupId: number | null; groupName: string | null;
   model: string | null; osVersion: string | null; appVersion: string | null;

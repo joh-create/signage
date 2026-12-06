@@ -1,6 +1,7 @@
 import type {
   Ad, AdRun, Advertiser, AppRelease, Command, CommandType, Device, DeviceDetail, Group, PlayerSettings, PlayerSettingsUpdate,
-  ReportQuery, ReportResult, Summary, UploadTarget, User, Venue,
+  ReportQuery, ReportResult, Submission, SubmissionDetail, SubmissionStatus, Summary, TeamUser, TeamUserInput,
+  UploadTarget, User, Venue,
 } from './types';
 
 /** Relative by default so a build served by the backend works on any host (e.g. http://<LAN-IP>:4150). */
@@ -100,9 +101,10 @@ export const api = {
   device: (id: number) => get<DeviceDetail>(`/devices/${id}`),
   claimDevice: (b: { pairingCode: string; name: string; venueId?: number | null; groupId?: number | null }) =>
     post<Device>('/devices/claim', b),
-  updateDevice: (id: number, b: { name?: string; venueId?: number | null; groupId?: number | null; status?: 'active' | 'disabled'; soundEnabled?: boolean; volume?: number | null }) =>
+  updateDevice: (id: number, b: { name?: string; venueId?: number | null; groupId?: number | null; status?: 'active' | 'disabled'; soundEnabled?: boolean; volume?: number | null; submissionEnabled?: boolean }) =>
     patch<Device>(`/devices/${id}`, b),
   deleteDevice: (id: number) => del(`/devices/${id}`),
+  rotateSubmissionToken: (id: number) => post<Device>(`/devices/${id}/submission-token`),
   sendCommand: (id: number, type: CommandType, payload?: Record<string, unknown>) =>
     post<Command>(`/devices/${id}/commands`, { type, payload }),
   bulkCommand: (deviceIds: number[], type: CommandType, payload?: Record<string, unknown>) =>
@@ -140,6 +142,21 @@ export const api = {
   // Global player settings
   playerSettings: () => get<PlayerSettings>('/settings'),
   savePlayerSettings: (b: PlayerSettingsUpdate) => request<PlayerSettings>('PUT', '/settings', b),
+
+  // Leads (self-serve trial submissions / ticketing)
+  submissions: (q?: { status?: SubmissionStatus | 'open'; deviceId?: number; assignedTo?: number; q?: string }) =>
+    get<Items<Submission>>(`/submissions${qs(q)}`),
+  submission: (id: number) => get<SubmissionDetail>(`/submissions/${id}`),
+  updateSubmission: (id: number, b: { assignedTo?: number | null; note?: string }) =>
+    patch<Submission>(`/submissions/${id}`, b),
+  approveSubmission: (id: number) => post<Submission & { adId: number }>(`/submissions/${id}/approve`),
+  rejectSubmission: (id: number, reason?: string) => post<Submission>(`/submissions/${id}/reject`, { reason }),
+
+  // Team (users, roles, locations)
+  users: () => get<Items<TeamUser>>('/users'),
+  createUser: (b: TeamUserInput) => post<TeamUser>('/users', b),
+  updateUser: (id: number, b: TeamUserInput) => patch<TeamUser>(`/users/${id}`, b),
+  deactivateUser: (id: number) => del(`/users/${id}`),
 };
 
 /** PUT a file to a presigned URL with progress reporting (fetch has no upload progress). */
