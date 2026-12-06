@@ -68,9 +68,11 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
             <div className="button-grid">
               <button className="btn" onClick={() => send('refresh_playlist').catch((e) => toast(errorMessage(e), 'error'))}>Refresh content</button>
               <button className="btn" onClick={() => send('restart_app').catch((e) => toast(errorMessage(e), 'error'))}>Restart app</button>
-              <ConfirmButton title="Reboot device?" message="The screen will be blank for about a minute." danger confirmLabel="Reboot" onConfirm={() => send('reboot')}>
-                Reboot
-              </ConfirmButton>
+              {d.deviceOwner !== false && (
+                <ConfirmButton title="Reboot device?" message="The screen will be blank for about a minute." danger confirmLabel="Reboot" onConfirm={() => send('reboot')}>
+                  Reboot
+                </ConfirmButton>
+              )}
               <ConfirmButton title="Clear cache?" message="All media will be deleted and downloaded again. Playback may stop until downloads finish." danger confirmLabel="Clear cache" onConfirm={() => send('clear_cache')}>
                 Clear cache
               </ConfirmButton>
@@ -79,6 +81,11 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
             </div>
           ) : (
             <p className="muted">Read-only account.</p>
+          )}
+          {canEdit && d.deviceOwner === false && (
+            <p className="muted small">
+              Remote reboot isn't available on this screen (the player isn't Android device owner). Use Restart app, or the TV's power.
+            </p>
           )}
           <h3 className="subhead">History</h3>
           <div className="table-wrap">

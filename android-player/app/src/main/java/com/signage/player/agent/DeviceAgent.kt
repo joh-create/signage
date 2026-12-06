@@ -52,7 +52,7 @@ class DeviceAgent(
     private val sync: SyncManager,
     private val playLogs: PlayLogQueue,
     cache: CacheManager,
-    kiosk: KioskManager,
+    private val kiosk: KioskManager,
 ) {
     data class State(
         val registered: Boolean,
@@ -204,6 +204,7 @@ class DeviceAgent(
             .put("wifiRssi", wifi.rssi ?: JSONObject.NULL)
             .put("lastError", (AppLog.recentError() ?: sync.lastSyncError) ?: JSONObject.NULL)
             .put("manifestVersion", PlayerRuntime.content.value.manifest?.version ?: JSONObject.NULL)
+            .put("deviceOwner", kiosk.isDeviceOwner())
         val resp = api.heartbeat(body)
         _state.update { it.copy(disabled = false) }
         handleServerResponse(resp)

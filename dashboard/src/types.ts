@@ -45,6 +45,8 @@ export type DeviceStatus = 'pending' | 'active' | 'disabled';
 
 export interface Device {
   id: number; name: string; status: DeviceStatus; online: boolean;
+  /** Player app is Android device owner (can reboot itself); null = not reported yet. */
+  deviceOwner: boolean | null;
   soundEnabled: boolean;
   /** 0–100 % of the TV's media volume; null = the TV's own volume is left alone. */
   volume: number | null;

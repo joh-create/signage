@@ -62,6 +62,8 @@ export const mapDevice = async (r) => ({
   wifiSsid: r.wifi_ssid,
   wifiRssi: n(r.wifi_rssi),
   lastError: r.last_error,
+  /** true/false as last known; null = not reported yet (older player app). */
+  deviceOwner: r.device_owner == null ? null : !!r.device_owner,
   screenshotUrl: r.screenshot_key ? await presignGet(r.screenshot_key, 3600) : null,
   screenshotAt: toIso(r.screenshot_at),
   createdAt: toIso(r.created_at),

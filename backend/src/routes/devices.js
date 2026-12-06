@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { randomToken } from '../lib/crypto.js';
 import { query, one, updateById, inList } from '../db.js';
-import { ah, parse, idParam, notFound, HttpError } from '../lib/http.js';
+import { ah, parse, idParam, notFound, badRequest, HttpError } from '../lib/http.js';
 import * as v from '../lib/validators.js';
 import { DEVICE_SELECT, AD_SELECT, mapDevice, mapHeartbeat, mapCommand, mapAd } from '../mappers.js';
 import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
@@ -158,6 +158,8 @@ r.delete(
   }),
 );
 
+const NO_REBOOT = "This screen can't be rebooted remotely: the player app isn't Android device owner. Use Restart app, or the TV's power.";
+
 const commandSchema = z.object({
   type: z.enum(COMMAND_TYPES),
   payload: z.record(z.any()).nullable().optional(),
@@ -170,6 +172,7 @@ r.post(
     const device = await getDevice(id);
     if (device.status === 'pending') throw new HttpError(409, 'conflict', 'Device is not claimed yet');
     const b = parse(commandSchema, req.body);
+    if (b.type === 'reboot' && device.deviceOwner === false) throw badRequest(NO_REBOOT);
     const payload = await resolvePayload(b.type, b.payload);
     const [cmdId] = await createCommands([id], b.type, payload, req.user.id);
     res.status(201).json(mapCommand(await one('SELECT * FROM commands WHERE id = ?', [cmdId])));
@@ -197,9 +200,14 @@ commandsRouter.post(
   '/bulk',
   ah(async (req, res) => {
     const b = parse(bulkSchema, req.body);
-    const ids = [...new Set(b.deviceIds)];
-    const found = await query(`SELECT id FROM devices WHERE id IN (?) AND status <> 'pending'`, [inList(ids)]);
+    let ids = [...new Set(b.deviceIds)];
+    const found = await query(`SELECT id, device_owner FROM devices WHERE id IN (?) AND status <> 'pending'`, [inList(ids)]);
     if (found.length !== ids.length) throw new HttpError(404, 'not_found', 'One or more devices not found or not claimed');
+    if (b.type === 'reboot') {
+      const cannot = new Set(found.filter((d) => d.device_owner === 0).map((d) => d.id));
+      ids = ids.filter((i) => !cannot.has(i)); // skip screens that can't reboot themselves
+      if (!ids.length) throw badRequest(NO_REBOOT);
+    }
     const payload = await resolvePayload(b.type, b.payload);
     const cmdIds = await createCommands(ids, b.type, payload, req.user.id);
     const rows = await query('SELECT * FROM commands WHERE id IN (?) ORDER BY id', [inList(cmdIds)]);

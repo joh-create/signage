@@ -116,6 +116,8 @@ const heartbeatSchema = z.object({
   wifiRssi: z.number().int().min(-200).max(0).nullish(),
   lastError: z.string().nullish(),
   manifestVersion: z.string().max(64).nullish(),
+  /** Player is Android device owner (can reboot, kiosk). Older apps omit it. */
+  deviceOwner: z.boolean().nullish(),
 });
 
 const round = (n) => (n == null ? null : Math.round(n));
@@ -141,7 +143,15 @@ r.post(
          current_ad_id, wifi_ssid, wifi_rssi, last_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [req.device.id, now, ...Object.values(hb)],
     );
-    await markSeen(req.device, { ...hb, last_manifest_version: b.manifestVersion ?? null }, now);
+    await markSeen(
+      req.device,
+      {
+        ...hb,
+        last_manifest_version: b.manifestVersion ?? null,
+        device_owner: b.deviceOwner == null ? undefined : b.deviceOwner ? 1 : 0,
+      },
+      now,
+    );
     const built = await loadManifest(req.device.id, now);
     res.json({ manifestVersion: built.version, commands: await deliverCommands(req.device.id, now) });
   }),
@@ -172,6 +182,10 @@ r.post(
     );
     if (!upd.affectedRows && !(await one('SELECT id FROM commands WHERE id = ? AND device_id = ?', [id, req.device.id]))) {
       throw notFound('Command');
+    }
+    // Older players don't report device owner in heartbeats; a refused reboot tells us.
+    if (b.status === 'failed' && /device owner/i.test(String(b.result?.error ?? ''))) {
+      await query('UPDATE devices SET device_owner = 0 WHERE id = ?', [req.device.id]);
     }
     res.json({ ok: true }); // idempotent for already-completed commands
   }),
