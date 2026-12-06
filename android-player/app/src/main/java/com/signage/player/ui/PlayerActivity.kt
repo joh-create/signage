@@ -107,7 +107,8 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { Graph.agent.state.collect { agentState = it; render() } }
-                launch { PlayerRuntime.content.collect { controller.onContentChanged() } }
+                // render() too, so a new manifest (e.g. a regenerated QR token) redraws the QR at once.
+                launch { PlayerRuntime.content.collect { controller.onContentChanged(); render() } }
                 launch {
                     while (isActive) {
                         delay(60_000)
