@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { config } from './config.js';
 import { pool } from './db.js';
-import { adminAuth } from './middleware/auth.js';
+import { adminAuth, authAny } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import authRoutes from './routes/auth.js';
 import deviceApi from './routes/device.js';
@@ -19,6 +19,10 @@ import appReleases from './routes/appReleases.js';
 import dashboard from './routes/dashboard.js';
 import files from './routes/files.js';
 import settingsRoutes from './routes/settings.js';
+import publicRoutes from './routes/public.js';
+import submissionsRoutes from './routes/submissions.js';
+import usersRoutes from './routes/users.js';
+import { submitPageHtml } from './submitPage.js';
 import { requestContext } from './lib/requestContext.js';
 import { servesFiles } from './storage.js';
 
@@ -26,7 +30,7 @@ const OPENAPI_PATH = fileURLToPath(new URL('../openapi.yaml', import.meta.url));
 const PLAYER_DIR = fileURLToPath(new URL('../public/player/', import.meta.url));
 // Built dashboard (npm run build in /dashboard). Override with DASHBOARD_DIST.
 const DASHBOARD_DIR = process.env.DASHBOARD_DIST || fileURLToPath(new URL('../../dashboard/dist/', import.meta.url));
-const NOT_SPA = /^\/(api|files|player|docs|healthz)(\/|$)/;
+const NOT_SPA = /^\/(api|files|player|docs|healthz|submit)(\/|$)/;
 
 const DOCS_HTML = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Signage API</title>
@@ -66,8 +70,13 @@ export function createApp() {
   api.get('/openapi.yaml', (_req, res) => res.type('text/yaml').sendFile(OPENAPI_PATH));
   api.use('/auth', authRoutes);
   api.use('/device', deviceApi);
+  api.use('/public', publicRoutes); // no auth: the per-screen QR form
 
-  // Everything below requires an admin JWT.
+  // Authenticated for any role; each route enforces what admin/manager/agent may do.
+  api.use('/submissions', authAny, submissionsRoutes);
+  api.use('/users', authAny, usersRoutes);
+
+  // Everything below requires an admin JWT (viewers are read-only).
   api.use(adminAuth);
   api.use('/venues', venues);
   api.use('/groups', groups);
@@ -83,6 +92,9 @@ export function createApp() {
   api.use('/settings', settingsRoutes);
 
   app.use('/api/v1', api);
+
+  // Public per-screen submission page (the QR destination). Self-contained; no SPA needed.
+  app.get('/submit/:token', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(submitPageHtml));
 
   // Single-port mode: serve the built dashboard with SPA fallback when dashboard/dist exists.
   if (existsSync(DASHBOARD_DIR + 'index.html')) {

@@ -30,6 +30,27 @@ export function adminAuth(req, _res, next) {
   next();
 }
 
+/**
+ * JWT auth with no method restriction: sets req.user for any valid role. Per-route role checks
+ * (see requireRole / lib/scope.js) decide what each role may do. Used by /submissions and /users,
+ * where managers and agents need to write within their scope.
+ */
+export function authAny(req, _res, next) {
+  const token = bearer(req);
+  if (!token) return next(new HttpError(401, 'unauthorized', 'Missing bearer token'));
+  try {
+    const p = jwt.verify(token, config.jwtSecret);
+    req.user = { id: Number(p.sub), role: p.role, email: p.email, name: p.name };
+  } catch {
+    return next(new HttpError(401, 'unauthorized', 'Invalid or expired token'));
+  }
+  next();
+}
+
+/** Guard a route to the given roles. */
+export const requireRole = (...roles) => (req, _res, next) =>
+  roles.includes(req.user?.role) ? next() : next(new HttpError(403, 'forbidden', 'Not allowed for your role'));
+
 /** Device token auth. Sets req.device (raw row). Disabled devices get 403. */
 export const deviceAuth = ah(async (req, _res, next) => {
   const token = bearer(req);

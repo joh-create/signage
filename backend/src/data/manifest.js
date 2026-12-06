@@ -1,4 +1,7 @@
 import { query, one } from '../db.js';
+import { randomToken } from '../lib/crypto.js';
+import { config } from '../config.js';
+import { requestBaseUrl } from '../lib/requestContext.js';
 import { getAppSettings, latestRelease } from './appSettings.js';
 import { buildManifest } from '../services/manifest.js';
 import { dateInTz } from '../services/campaigns.js';
@@ -14,10 +17,17 @@ export const TARGETS_DEVICE_SQL = `(a.target_all = 1 OR EXISTS (
 /** Load everything a device needs and build its manifest (without URLs). */
 export async function loadManifest(deviceId, now = new Date()) {
   const d = await one(
-    `SELECT d.id, d.group_id, d.sound_enabled, d.volume, v.timezone FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.id = ?`,
+    `SELECT d.id, d.group_id, d.sound_enabled, d.volume, d.submission_token, d.submission_enabled, v.timezone
+     FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.id = ?`,
     [deviceId],
   );
   if (!d) return null;
+
+  // Older screens claimed before this feature have no QR token yet: create one on first sync.
+  if (!d.submission_token) {
+    d.submission_token = randomToken(18);
+    await query('UPDATE devices SET submission_token = ? WHERE id = ?', [d.submission_token, d.id]);
+  }
 
   const timezone = d.timezone || 'UTC';
   const today = dateInTz(now, timezone);
@@ -64,6 +74,11 @@ export async function loadManifest(deviceId, now = new Date()) {
     volume: d.volume ?? null, // 0-100, null = leave the TV volume alone
     exitPinHash: app.exitPinHash, // null = the screen's local admin PIN applies
     autoUpdate: release ? { releaseId: release.id, versionCode: release.version_code } : null,
+    // Per-screen QR target: the player shows this as a "scan to advertise" code. null = disabled.
+    submissionUrl:
+      d.submission_enabled === 0
+        ? null
+        : `${config.storage.publicBaseUrl ?? requestBaseUrl() ?? `http://localhost:${config.port}`}/submit/${d.submission_token}`,
   };
   return buildManifest({ timezone, ads, settings, today });
 }

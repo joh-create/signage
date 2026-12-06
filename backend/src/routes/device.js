@@ -207,6 +207,16 @@ r.post(
           [rows],
         );
       }
+      // Trial (one-shot) ads auto-archive after their first play; their lead is marked 'played'.
+      const oneShots = await query("SELECT id FROM ads WHERE id IN (?) AND one_shot = 1 AND status = 'ready'", [inList(adIds)]);
+      if (oneShots.length) {
+        const ids = oneShots.map((a) => a.id);
+        await query("UPDATE ads SET status = 'archived', active = 0 WHERE id IN (?)", [inList(ids)]);
+        await query("UPDATE submissions SET status = 'played', played_at = ? WHERE ad_id IN (?) AND status = 'approved'", [
+          new Date(),
+          inList(ids),
+        ]);
+      }
     }
     res.json({ accepted: logs.length });
   }),

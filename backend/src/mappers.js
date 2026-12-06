@@ -2,8 +2,17 @@
 import { toIso } from './lib/http.js';
 import { presignGet } from './storage.js';
 import { maskToDays, timeFromDb } from './services/runRules.js';
+import { config } from './config.js';
+import { requestBaseUrl } from './lib/requestContext.js';
 
 const n = (v) => (v == null ? null : Number(v));
+
+/** Public URL of a screen's QR submission page, or null when submissions are off / not set up yet. */
+const submissionUrl = (r) => {
+  if (!r.submission_token || r.submission_enabled === 0) return null;
+  const base = config.storage.publicBaseUrl ?? requestBaseUrl() ?? `http://localhost:${config.port}`;
+  return `${base}/submit/${r.submission_token}`;
+};
 
 export const mapUser = (r) => ({ id: r.id, email: r.email, name: r.name, role: r.role });
 
@@ -33,6 +42,8 @@ export const mapDevice = async (r) => ({
   name: r.name,
   soundEnabled: r.sound_enabled == null ? true : !!r.sound_enabled,
   volume: r.volume == null ? null : Number(r.volume),
+  submissionEnabled: r.submission_enabled == null ? true : !!r.submission_enabled,
+  submissionUrl: submissionUrl(r),
   status: r.status,
   online: r.status === 'active' && !!r.online,
   venueId: r.venue_id,

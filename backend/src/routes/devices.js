@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { randomToken } from '../lib/crypto.js';
 import { query, one, updateById, inList } from '../db.js';
 import { ah, parse, idParam, notFound, HttpError } from '../lib/http.js';
 import * as v from '../lib/validators.js';
@@ -67,6 +68,7 @@ r.post(
       pairing_code: null,
       pairing_expires_at: null,
       claimed_at: new Date(),
+      submission_token: randomToken(18), // per-screen QR target for self-serve ad submissions
     });
     res.status(201).json(await getDevice(d.id));
   }),
@@ -101,6 +103,7 @@ const patchSchema = z.object({
   status: z.enum(['active', 'disabled']).optional(),
   soundEnabled: z.boolean().optional(),
   volume: z.number().int().min(0).max(100).nullable().optional(),
+  submissionEnabled: z.boolean().optional(),
 });
 
 r.patch(
@@ -119,8 +122,20 @@ r.patch(
       status: b.status,
       sound_enabled: b.soundEnabled === undefined ? undefined : b.soundEnabled ? 1 : 0,
       volume: b.volume,
+      submission_enabled: b.submissionEnabled === undefined ? undefined : b.submissionEnabled ? 1 : 0,
       ...(b.status === 'disabled' ? { online: 0 } : {}),
     });
+    res.json(await getDevice(id));
+  }),
+);
+
+// Rotate a screen's public QR token (invalidates the old QR, e.g. if it leaked).
+r.post(
+  '/:id/submission-token',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    await getDevice(id);
+    await updateById('devices', id, { submission_token: randomToken(18) });
     res.json(await getDevice(id));
   }),
 );
