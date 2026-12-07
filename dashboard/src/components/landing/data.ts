@@ -173,12 +173,14 @@ export const BENTO_BARS: Record<'7D' | '30D', { label: string; value: number }[]
 };
 
 /** Stylised map points (percent of the card). */
+/** Example screen pins for the Why ELB map card (percent of the map box; `side` = label side). */
 export const MAP_POINTS = [
-  { x: 22, y: 34, name: 'Main street', live: true }, { x: 41, y: 58, name: 'City mall', live: true },
-  { x: 63, y: 30, name: 'Bus stand', live: true }, { x: 74, y: 66, name: 'Food court', live: false },
-  { x: 33, y: 78, name: 'Metro gate', live: true }, { x: 84, y: 42, name: 'Clinic road', live: true },
-  { x: 55, y: 46, name: 'Market square', live: true },
-];
+  { x: 9, y: 22, name: 'Main Street', live: true, side: 'r' },
+  { x: 44, y: 38, name: 'Bus Stand', live: true, side: 'r' },
+  { x: 19, y: 56, name: 'City Mall', live: true, side: 'r' },
+  { x: 40, y: 66, name: 'Food Court', live: false, side: 'r' },
+  { x: 11, y: 86, name: 'Metro Gate', live: true, side: 'r' },
+] as const;
 
 export const TESTIMONIALS = [
   { quote: 'We ran our weekend offer on four screens near the shop. People walked in quoting the exact price from the ad.', name: 'Priya Raman', business: 'Bean & Brew Café', metric: '+32% footfall', initials: 'PR' },

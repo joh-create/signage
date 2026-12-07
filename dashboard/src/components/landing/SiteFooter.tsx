@@ -1,9 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, ArrowUp, Check, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 import { BRAND } from '../common';
 import { SiteLogo } from './SiteNav';
 import { CONTACT, LEGAL, NAV_LINKS, SOCIAL } from './site';
+import { getLenis } from './kit';
+
+const MARQUEE = 'Put your brand on the screens your customers see';
 
 /** Dark structured footer: brand + 3 link columns + newsletter, giant clipped wordmark, bottom bar. */
 export function SiteFooter() {
@@ -22,7 +25,32 @@ export function SiteFooter() {
 
   return (
     <footer className="lp-footer elb-dark">
-      <div className="lp-container">
+      {/* Subtle cropped ELB watermark in the top band behind the ribbons */}
+      <div className="ft-top-mark" aria-hidden="true">{BRAND}</div>
+
+      {/* Crossing X marquee ribbons inside compact top band */}
+      <div className="ft-ribbons" aria-hidden="true">
+        <div className="ft-ribbon ft-ribbon-a">
+          <div className="ft-ribbon-track ft-ribbon-left">
+            {[0, 1, 2, 3].map((k) => (
+              <span key={k} className="ft-ribbon-item">
+                {MARQUEE}<span className="ft-ribbon-star">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="ft-ribbon ft-ribbon-b">
+          <div className="ft-ribbon-track ft-ribbon-right">
+            {[0, 1, 2, 3].map((k) => (
+              <span key={k} className="ft-ribbon-item">
+                {MARQUEE}<span className="ft-ribbon-star">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="lp-container ft-body-wrap">
         <div className="ft-grid">
           <div className="ft-brand">
             <SiteLogo tagline={false} />
@@ -81,8 +109,23 @@ export function SiteFooter() {
           </form>
         </div>
 
+        <div className="ft-diag-rule" aria-hidden="true" />
+
         <div className="ft-bottom">
           <p className="lp-mono">© 2026 {BRAND}</p>
+          <a
+            href="#top"
+            className="ft-top lp-mono"
+            onClick={(e) => {
+              const lenis = getLenis();
+              if (!lenis) return;
+              e.preventDefault();
+              lenis.scrollTo(0);
+              document.getElementById('top')?.focus({ preventScroll: true });
+            }}
+          >
+            Back to top <ArrowUp size={14} aria-hidden />
+          </a>
           <ul className="ft-legal">
             <li><a href={LEGAL.privacy}>Privacy</a></li>
             <li><a href={LEGAL.terms}>Terms</a></li>

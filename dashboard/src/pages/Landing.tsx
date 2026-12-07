@@ -1,15 +1,16 @@
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, MapPin, Monitor, PlayCircle, Radio } from 'lucide-react';
-import { MotionConfig, motion } from 'framer-motion';
+import { ArrowRight, BadgeCheck, ChevronDown, MapPin, Monitor, PlayCircle, Radio } from 'lucide-react';
+import { MotionConfig, motion, useScroll, useTransform } from 'framer-motion';
 import { API_URL } from '../api';
 import { BRAND, BRAND_TAGLINE } from '../components/common';
 import { SiteNav } from '../components/landing/SiteNav';
 import { SiteFooter } from '../components/landing/SiteFooter';
-import { HeroTv } from '../components/landing/HeroTv';
+import { HeroScene } from '../components/landing/HeroScene';
+import { CustomCursor, Magnetic, ParallaxScene, ProgressRail, getLenis, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
 import { HeroBackground } from '../components/landing/HeroBackground';
-import { FinalCtaTv } from '../components/landing/FinalCtaTv';
-import { TrustStats, type StatItem } from '../components/landing/TrustStats';
+import { CtaMiniDash, FinalCtaTv } from '../components/landing/FinalCtaTv';
+import { ProofBand, type StatItem } from '../components/landing/TrustStats';
 import { HowItWorks } from '../components/landing/HowItWorks';
 import { Bento } from '../components/landing/Bento';
 import { Pricing } from '../components/landing/Pricing';
@@ -29,6 +30,9 @@ import { STAT_FALLBACKS } from '../components/landing/site';
 import { MAX_UPLOAD_BYTES } from '../media';
 import '../design-tokens.css';
 import '../landing.css';
+import '../landing-v2.css';
+import '../landing-v3.css';
+import '../landing-v4.css';
 
 /** Heavy, below-the-fold chart code is split into its own chunk. */
 const LiveDashboard = lazy(() => import('../components/landing/LiveDashboard'));
@@ -45,8 +49,70 @@ const FAQS: FaqItem[] = [
   { q: 'What support do I get?', a: 'Every advertiser can reach our team by email or phone. We help with creative sizing, scheduling and reports, so you never have to work it out alone.' },
 ];
 
+const RAIL = [
+  { id: 'top', label: 'Intro' },
+  { id: 'proof', label: 'In numbers' },
+  { id: 'how', label: 'How it works' },
+  { id: 'why', label: 'Why ELB' },
+  { id: 'dashboard', label: 'Portal' },
+  { id: 'pricing', label: 'Pricing' },
+  { id: 'stories', label: 'Stories' },
+  { id: 'faq', label: 'FAQ' },
+];
+/** The rail fades out over the closing sections so it never sits on the CTA, marquee ribbons or footer. */
+const RAIL_HIDE_ON = ['#get-started', '.ft-ribbons', '.ft-marquee', '.lp-footer'];
+
+const CTA_VENUES = ['Cafés', 'Salons', 'Gyms', 'Clinics', 'Malls'];
+
 const HERO_WORDS = ['Put', 'your', 'brand', 'on', 'the', 'screens', 'your', 'customers'];
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+const DASH_NOTES = [
+  { t: 'Every play timestamped', cls: 'is-a', x: 64 },
+  { t: 'Export anytime', cls: 'is-b', x: 72 },
+  { t: 'Filter by screen', cls: 'is-c', x: -72 },
+];
+
+/** Scroll-linked entrance for the dashboard frame (tilted + scaled down → flat) with annotation chips. */
+function DashEntrance({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.3'] });
+  const rotateX = useTransform(scrollYProgress, [0, 1], [12, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.92, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [80, 0]);
+  const reducedMotion = usePrefersReducedMotion();
+  return (
+    <div ref={ref} className="dash-entrance">
+      <motion.div className="dash-entrance-frame" style={reducedMotion ? undefined : { rotateX, scale, y }}>
+        {children}
+      </motion.div>
+      {DASH_NOTES.map((n, i) => (
+        <motion.span
+          key={n.t}
+          className={`dash-note ${n.cls}`}
+          aria-hidden="true"
+          initial={reducedMotion ? false : { opacity: 0, x: n.x, rotate: n.x > 0 ? 3 : -3 }}
+          whileInView={{ opacity: 1, x: 0, rotate: 0 }}
+          viewport={{ once: true, margin: '0px 0px -20% 0px' }}
+          transition={{ type: 'spring', stiffness: 120, damping: 16, delay: 0.35 + i * 0.15 }}
+        >
+          <span className="lp-live-dot" />{n.t}
+          <svg className="dash-note-line" viewBox="0 0 60 24" preserveAspectRatio="none">
+            <motion.path
+              d="M0 12 C 20 12, 30 2, 60 2"
+              pathLength={1}
+              className="dash-note-draw"
+              initial={reducedMotion ? false : { pathOffset: 1 }}
+              whileInView={{ pathOffset: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.8 + i * 0.15, ease: EASE_OUT }}
+            />
+          </svg>
+        </motion.span>
+      ))}
+    </div>
+  );
+}
 
 /** Public home page; "Client login" leads to the sign-in page. */
 export function LandingPage() {
@@ -61,6 +127,7 @@ export function LandingPage() {
   const [ctaRevealRef, ctaSeen] = useInView<HTMLDivElement>(0.2);
 
   const reduced = usePrefersReducedMotion();
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const heroActive = useVisibilityActive(heroRef);
   const dashActive = useVisibilityActive(dashRef);
   const ctaActive = useVisibilityActive(ctaRef);
@@ -68,6 +135,7 @@ export function LandingPage() {
 
   useReveal(rootRef);
   useSpotlight(rootRef);
+  useSmoothScroll();
 
   useEffect(() => {
     if (reduced) {
@@ -81,11 +149,9 @@ export function LandingPage() {
   useEffect(() => {
     const prevTitle = document.title;
     document.title = `${BRAND} · ${BRAND_TAGLINE}: ads on real screens, proof of every play`;
-    document.documentElement.classList.add('lp-smooth');
     fetch(`${API_URL}/public/stats`).then((r) => (r.ok ? r.json() : null)).then(setStats).catch(() => {});
     return () => {
       document.title = prevTitle;
-      document.documentElement.classList.remove('lp-smooth');
     };
   }, []);
 
@@ -98,18 +164,19 @@ export function LandingPage() {
 
   // Real network numbers where the API has them; placeholders otherwise (see site.ts).
   const statItems: StatItem[] = [
-    { icon: Monitor, value: stats?.screens || STAT_FALLBACKS.screens, suffix: '+', label: 'Screens live', trend: [], live: true },
-    { icon: Radio, value: STAT_FALLBACKS.plays, suffix: '+', label: 'Plays logged', trend: [3, 4, 4, 6, 5, 7, 8, 9] },
-    { icon: MapPin, value: stats?.locations || STAT_FALLBACKS.locations, suffix: '+', label: 'Locations', trend: [2, 3, 3, 4, 5, 5, 6, 7] },
-    { icon: BadgeCheck, value: STAT_FALLBACKS.approved, suffix: '+', label: 'Ads approved', trend: [4, 3, 5, 6, 6, 7, 9, 10] },
+    { icon: Monitor, value: stats?.screens || STAT_FALLBACKS.screens, suffix: '+', label: 'Screens live', caption: 'TV screens on air in busy local places right now.', live: true },
+    { icon: Radio, value: STAT_FALLBACKS.plays, suffix: '+', label: 'Plays logged', caption: 'Every play recorded by the screen itself.' },
+    { icon: MapPin, value: stats?.locations || STAT_FALLBACKS.locations, suffix: '+', label: 'Locations', caption: 'Cafés, salons, gyms, clinics and malls.' },
+    { icon: BadgeCheck, value: STAT_FALLBACKS.approved, suffix: '+', label: 'Ads approved', caption: 'Checked by a real person before going live.' },
   ];
 
-  const chipWords = ['On', 'air', '·', ...BRAND_TAGLINE.split(' ')];
 
   return (
     <div className="lp" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>
       <SiteNav />
+      <CustomCursor />
+      <ProgressRail sections={RAIL} hideOn={RAIL_HIDE_ON} />
 
       <main id="main" tabIndex={-1}>
         {/* ================= Hero (dark mesh) ================= */}
@@ -122,31 +189,9 @@ export function LandingPage() {
             aria-labelledby="hero-title"
           >
             <HeroBackground heroRef={heroRef} active={heroActive} />
+            <ParallaxScene target={heroRef} active={heroActive}>
             <div className="lp-container lp-hero-inner">
               <div className="lp-hero-copy">
-                <motion.p
-                  className="lp-chip-label"
-                  initial={reduced ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, ease: EASE_OUT }}
-                >
-                  <span className="lp-live-dot" aria-hidden />
-                  <span className="sr-only">On air · {BRAND_TAGLINE}</span>
-                  <span className="lp-chip-words" aria-hidden="true">
-                    {chipWords.map((w, i) => (
-                      <motion.span
-                        key={`${w}-${i}`}
-                        className="lp-chip-word"
-                        initial={reduced ? false : { opacity: 0, x: -6 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.18, delay: reduced ? 0 : 0.08 + i * 0.045, ease: EASE_OUT }}
-                      >
-                        {w}
-                      </motion.span>
-                    ))}
-                  </span>
-                </motion.p>
-
                 <h1 id="hero-title" className="lp-display">
                   {HERO_WORDS.map((word, i) => (
                     <span key={`${word}-${i}`} className="lp-word-mask">
@@ -207,12 +252,14 @@ export function LandingPage() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 24, delay: 0.56 }}
                 >
-                  <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg lp-btn-glow lp-btn-arrow lp-hero-cta-primary">
-                    <span className="lp-cta-ring-border" aria-hidden />
-                    <span className="lp-btn-shimmer" aria-hidden />
-                    <span className="lp-cta-label">Start advertising</span>
-                    <ArrowRight size={18} aria-hidden />
-                  </Link>
+                  <Magnetic strength={6}>
+                    <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg lp-btn-glow lp-btn-arrow lp-hero-cta-primary">
+                      <span className="lp-cta-ring-border" aria-hidden />
+                      <span className="lp-btn-shimmer" aria-hidden />
+                      <span className="lp-cta-label">Start advertising</span>
+                      <ArrowRight size={18} aria-hidden />
+                    </Link>
+                  </Magnetic>
                   <a
                     href="#how"
                     className="lp-btn lp-btn-ghost lp-btn-lg lp-hero-cta-how"
@@ -232,7 +279,6 @@ export function LandingPage() {
                 </motion.div>
 
                 <div className="lp-hero-proof">
-                  <p className="lp-mono lp-mono-marquee">No agencies · No paperwork · Every play logged</p>
                   <div className="lp-avatars">
                     <span className="lp-avatar-stack" aria-hidden>
                       {AVATAR_STACK.map((a, i) => (
@@ -258,14 +304,28 @@ export function LandingPage() {
                 </div>
               </div>
               <div className="lp-hero-visual">
-                <HeroTv />
+                <HeroScene active={heroActive && !reduced} />
               </div>
             </div>
+            </ParallaxScene>
+            <a
+              href="#proof"
+              className="lp-arc-btn"
+              aria-label="Scroll down to ELB in numbers"
+              onClick={(e) => {
+                const l = getLenis();
+                if (!l) return;
+                e.preventDefault();
+                l.scrollTo('#proof', { offset: -96 });
+              }}
+            >
+              <ChevronDown size={22} aria-hidden />
+            </a>
           </section>
         </MotionConfig>
 
-        {/* ================= Trust marquee + stats (deep ink) ================= */}
-        <TrustStats stats={statItems} />
+        {/* ================= Proof counters + brand marquee (off-white) ================= */}
+        <ProofBand stats={statItems} />
 
         {/* ================= How it works (paper) ================= */}
         <HowItWorks />
@@ -297,9 +357,11 @@ export function LandingPage() {
               title={<>See every play, <em>as it happens.</em></>}
               intro="Your ads, schedules and results live in one place. No calls or emails needed to see how your campaign is doing."
             />
-            <Suspense fallback={<div className="dash-skeleton" aria-hidden />}>
-              <LiveDashboard />
-            </Suspense>
+            <DashEntrance>
+              <Suspense fallback={<div className="dash-skeleton" aria-hidden />}>
+                <LiveDashboard />
+              </Suspense>
+            </DashEntrance>
           </div>
         </section>
 
@@ -329,50 +391,108 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ================= Final CTA (bright violet floating banner on off-white) ================= */}
+        {/* ================= Final CTA (full-width curved violet-indigo section interlocking with footer) ================= */}
         <MotionConfig reducedMotion="user">
           <section
             ref={ctaRef}
-            className={`lp-final ${!ctaActive || reduced ? 'is-paused' : ''} ${ctaSeen && !reduced ? 'is-cta-in' : ''}`}
+            className={`lp-final elb-dark ${!ctaActive || reduced ? 'is-paused' : ''} ${ctaSeen || reduced ? 'is-cta-in' : ''}`}
             id="get-started"
             aria-labelledby="cta-title"
           >
-            <div className="lp-final-card elb-dark" ref={ctaRevealRef}>
-              <div className="lp-final-bg" aria-hidden />
-              <div className="lp-final-inner">
-                <div className="lp-final-copy">
-                  <p className="lp-eyebrow">Get started</p>
-                  <h2 id="cta-title" className="lp-display-cta">
-                    {['Ready', 'to', 'go'].map((w, i) => (
-                      <span key={w} className="lp-word-mask-cta">
-                        <span className="lp-cta-word" style={{ animationDelay: `${i * 55}ms` }}>
-                          {w}
-                        </span>
+            {/* Top ellipse curve blending white FAQ into violet CTA */}
+            <svg className="fcta-wave-top" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0H1440V8C1180 56 880 64 720 64C560 64 260 56 0 8Z" />
+            </svg>
+
+            <div className="lp-final-bg" aria-hidden="true">
+              <span className="fcta-beam fcta-beam-a" />
+              <span className="fcta-beam fcta-beam-b" />
+            </div>
+
+            <div className="lp-container lp-final-inner" ref={ctaRevealRef}>
+              <motion.div
+                className="lp-final-copy"
+                initial={reduced ? false : isMobile ? { opacity: 0, y: 28 } : { opacity: 0, x: -40 }}
+                animate={ctaSeen || reduced ? { opacity: 1, x: 0, y: 0 } : undefined}
+                transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+              >
+                <p className="lp-eyebrow">Get started</p>
+                <h2 id="cta-title" className="lp-display-cta">
+                  {['Ready', 'to', 'go'].map((w, i) => (
+                    <span key={w} className="lp-word-mask-cta">
+                      <span className="lp-cta-word" style={{ animationDelay: `${i * 55}ms` }}>
+                        {w}
                       </span>
-                    )).reduce<ReactNode[]>((acc, el, i) => (i === 0 ? [el] : [...acc, ' ', el]), [])}{' '}
-                    <span className="lp-word-mask-cta">
-                      <em className="lp-cta-word lp-final-em-shimmer" style={{ animationDelay: '165ms' }}>
-                        on air
-                      </em>
                     </span>
-                    <span className="lp-word-mask-cta">
-                      <span className="lp-cta-word" style={{ animationDelay: '220ms' }}>
-                        ?
-                      </span>
+                  )).reduce<ReactNode[]>((acc, el, i) => (i === 0 ? [el] : [...acc, ' ', el]), [])}{' '}
+                  <span className="lp-word-mask-cta">
+                    <em className="lp-cta-word lp-final-em-shimmer" style={{ animationDelay: '165ms' }}>
+                      on air
+                    </em>
+                  </span>
+                  <span className="lp-word-mask-cta">
+                    <span className="lp-cta-word" style={{ animationDelay: '220ms' }}>
+                      ?
                     </span>
-                  </h2>
-                  <p className="lp-lead">Register in a minute. We approve your account, then you can upload ads and track every play.</p>
-                  <div className="lp-final-actions">
+                  </span>
+                </h2>
+                <p className="lp-lead">Register in a minute. We approve your account, then you can upload ads and track every play.</p>
+                <div className="lp-final-actions">
+                  <Magnetic strength={6}>
                     <Link to="/register" className="lp-btn lp-btn-white lp-btn-lg lp-btn-arrow lp-btn-white-ring">
                       <span className="lp-cta-ring-border lp-white-ring-border" aria-hidden />
                       <span className="lp-btn-shimmer lp-white-shimmer" aria-hidden />
                       <span className="lp-cta-label">Start advertising</span>
                       <ArrowRight size={18} aria-hidden />
                     </Link>
-                    <p className="lp-final-sign">Already advertising? <Link to="/login">Sign in</Link></p>
-                  </div>
+                  </Magnetic>
+                  <p className="lp-final-sign">Already advertising? <Link to="/login">Sign in</Link></p>
                 </div>
+              </motion.div>
+
+              <motion.div
+                className="fcta-visual"
+                initial={reduced ? false : isMobile ? { opacity: 0, y: 28 } : { opacity: 0, x: 40 }}
+                animate={ctaSeen || reduced ? { opacity: 1, x: 0, y: 0 } : undefined}
+                transition={{ type: 'spring', stiffness: 120, damping: 18, delay: reduced ? 0 : 0.08 }}
+              >
                 <FinalCtaTv />
+                <CtaMiniDash />
+              </motion.div>
+            </div>
+
+            {/* Curved signal wave + venue pill marquee along bottom curve */}
+            <svg className="fcta-signal-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+              <path
+                d="M0 24 Q 720 96 1440 24"
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.22)"
+                strokeWidth="1.5"
+                strokeDasharray="6 8"
+              />
+              <path
+                className="fcta-signal-highlight"
+                d="M0 24 Q 720 96 1440 24"
+                fill="none"
+                stroke="url(#fcta-wave-glow)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                pathLength={1}
+              />
+              <defs>
+                <linearGradient id="fcta-wave-glow" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#A78BFA" stopOpacity="0" />
+                  <stop offset="50%" stopColor="#FDE68A" stopOpacity="0.95" />
+                  <stop offset="100%" stopColor="#6EE7B7" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+            </svg>
+
+            <div className="fcta-venues" aria-hidden="true">
+              <div className="fcta-venues-track">
+                {[...CTA_VENUES, ...CTA_VENUES, ...CTA_VENUES, ...CTA_VENUES].map((v, i) => (
+                  <span key={`${v}-${i}`} className="fcta-venue-pill">{v}</span>
+                ))}
               </div>
             </div>
           </section>

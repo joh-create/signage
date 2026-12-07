@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { ChevronLeft, ChevronRight, Radio, TrendingUp, Users, Wifi } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Radio, TrendingUp, Wifi } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TV_ADS } from './data';
 import {
@@ -25,11 +25,6 @@ const HeroTvSceneArt = lazy(() => import('./HeroTvScenes'));
 
 const SLIDE_MS = 5000;
 const INITIAL_SPARK = [120, 180, 160, 240, 220, 310, 290, 360, 342, 410];
-const TOAST_ITEMS = [
-  { text: 'New play · Screen 7', tone: 'emerald' },
-  { text: 'Ad approved · ELB-GYM-021', tone: 'violet' },
-  { text: 'Screen 5 online', tone: 'emerald' },
-] as const;
 
 type TransitionKind = 'slide' | 'circle' | 'glitch';
 const TRANSITIONS: TransitionKind[] = ['slide', 'circle', 'glitch'];
@@ -162,7 +157,7 @@ function PausePlayMorph({ playing }: { playing: boolean }) {
  * Premium interactive digital-signage TV mockup with 4 rich rotating ads,
  * 3D tilt & specular glare (desktop), CRT power-on boot, live cards, and accessible controls.
  */
-export function HeroTv() {
+export function HeroTv({ select }: { select?: { idx: number; n: number } } = {}) {
   const stageRef = useRef<HTMLDivElement>(null);
   const swipeStartX = useRef<number | null>(null);
   const reduced = usePrefersReducedMotion();
@@ -179,9 +174,7 @@ export function HeroTv() {
   const [playFlash, setPlayFlash] = useState(false);
   const [todayTotal, setTodayTotal] = useState(4128);
   const [sparkData, setSparkData] = useState<number[]>(INITIAL_SPARK);
-  const [audience, setAudience] = useState(1240);
   const [approvedBurst, setApprovedBurst] = useState(0);
-  const [toastIdx, setToastIdx] = useState<number | null>(null);
   const [clockText, setClockText] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   );
@@ -200,6 +193,12 @@ export function HeroTv() {
       return target;
     });
   }, []);
+
+  // External selection (e.g. a screen clicked in the hero scene).
+  useEffect(() => {
+    if (select) go(select.idx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [select?.n]);
 
   // Auto-advance every 5s when running
   useEffect(() => {
@@ -233,38 +232,11 @@ export function HeroTv() {
     });
   }, 2800, visibleActive && !reduced);
 
-  // Live audience gentle fluctuation every 3.2s
-  useInterval(() => {
-    setAudience((a) => Math.max(1180, Math.min(1340, a + Math.round((Math.random() - 0.45) * 14))));
-  }, 3200, visibleActive && !reduced);
-
   // Confetti dot burst on Ad Approved card every 6s
   useInterval(() => {
     setApprovedBurst((b) => b + 1);
   }, 6000, visibleActive && !reduced);
 
-  // Toast pop-ups every 5s, sliding out after 3s
-  useEffect(() => {
-    if (!visibleActive || reduced) {
-      setToastIdx(null);
-      return;
-    }
-    let counter = 0;
-    let hideTimer = 0;
-    const showNext = () => {
-      setToastIdx(counter % TOAST_ITEMS.length);
-      counter += 1;
-      window.clearTimeout(hideTimer);
-      hideTimer = window.setTimeout(() => setToastIdx(null), 3000);
-    };
-    const initial = window.setTimeout(showNext, 1600);
-    const interval = window.setInterval(showNext, 5200);
-    return () => {
-      window.clearTimeout(initial);
-      window.clearTimeout(hideTimer);
-      window.clearInterval(interval);
-    };
-  }, [visibleActive, reduced]);
 
   // 3D tilt (up to 8deg X/Y) + specular glare + floor reflection shift (desktop fine pointer only)
   useEffect(() => {
@@ -373,25 +345,6 @@ export function HeroTv() {
         animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 20, delay: 0.16 }}
       >
-        {/* Toast pop-up zone centered cleanly above top cards (never overlaps TV or cards) */}
-        <div className="tv-toast-slot" aria-hidden="true">
-          <AnimatePresence mode="wait">
-            {toastIdx !== null && (
-              <motion.div
-                key={`${toastIdx}-${TOAST_ITEMS[toastIdx].text}`}
-                className={`tv-toast is-${TOAST_ITEMS[toastIdx].tone}`}
-                initial={reduced ? false : { opacity: 0, y: -8, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduced ? undefined : { opacity: 0, y: -6, scale: 0.95 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <span className="lp-live-dot" />
-                <span>{TOAST_ITEMS[toastIdx].text}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
         {/* Whole TV gently bobs 6px on a 7s idle loop */}
         <div className="tv-bob">
           <div className="tv">
@@ -579,9 +532,11 @@ export function HeroTv() {
 
               {/* Bottom news-style scrolling ticker strip */}
               <div className="tv-ticker" aria-hidden="true">
-                <div className="tv-ticker-track">
-                  <span>{tickerText}</span>
-                  <span>{tickerText}</span>
+                <div className="tv-ticker-clip">
+                  <div className="tv-ticker-track">
+                    <span>{tickerText}</span>
+                    <span>{tickerText}</span>
+                  </div>
                 </div>
               </div>
 
@@ -686,24 +641,6 @@ export function HeroTv() {
             <LiveSparkline data={sparkData} width={132} height={34} reduced={reduced} />
           </button>
 
-          {/* Card 4: NEW Live audience with animated mini bar equalizer (desktop/tablet) */}
-          <button
-            type="button"
-            className="tv-card tv-card-audience lp-spot"
-            onClick={() => go(3)}
-            aria-label="Live audience 1,240 views — click to view Clinic ad"
-          >
-            <span className="tv-card-icon is-lilac" aria-hidden="true">
-              <Users size={18} />
-            </span>
-            <span className="tv-card-body">
-              <strong>Live audience</strong>
-              <small>{audience.toLocaleString('en-IN')} views</small>
-            </span>
-            <span className="tv-eq" aria-hidden="true">
-              <i /><i /><i /><i /><i />
-            </span>
-          </button>
         </div>
       </motion.div>
 

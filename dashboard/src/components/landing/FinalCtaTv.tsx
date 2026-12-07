@@ -90,15 +90,10 @@ export function FinalCtaTv() {
       className={`fcta-tv-stage ${!visibleActive || reduced ? 'is-paused' : ''} ${desktopPointer ? 'has-tilt' : ''}`}
       aria-hidden="true"
     >
-      {/* Soft white glow + 3 concentric broadcast rings + subtle particles */}
+      {/* Soft white glow + slow rotating conic glow behind TV (no decorative rings or particles) */}
       <div className="fcta-ambient">
+        <span className="fcta-conic-glow" />
         <span className="fcta-white-glow" />
-        <span className="fcta-ring fcta-ring-1" />
-        <span className="fcta-ring fcta-ring-2" />
-        <span className="fcta-ring fcta-ring-3" />
-        {Array.from({ length: 8 }, (_, i) => (
-          <i key={i} className={`fcta-particle ${i >= 4 ? 'fcta-p-desk' : ''}`} style={{ ['--k' as string]: i }} />
-        ))}
       </div>
 
       {/* TV mounts with spring rise + CRT power-on flash when scrolled into view */}
@@ -235,6 +230,26 @@ export function FinalCtaTv() {
           <span>Live · Screen 3</span>
         </div>
       </motion.div>
+    </div>
+  );
+}
+
+const MINI_BARS = [42, 58, 51, 66, 61, 78, 88];
+
+/** Floating mini dashboard beside the CTA TV (decorative; bars grow in once seen). */
+export function CtaMiniDash() {
+  const [ref, seen] = useInView<HTMLDivElement>(0.3);
+  return (
+    <div ref={ref} className={`fcta-dash ${seen ? 'is-in' : ''}`} aria-hidden="true">
+      <div className="fcta-dash-top">
+        <span className="fcta-dash-title">Plays this week</span>
+        <span className="fcta-dash-live"><Radio size={12} /> Live</span>
+      </div>
+      <strong className="fcta-dash-num">3,140</strong>
+      <span className="fcta-dash-delta"><Check size={12} /> +18% vs last week</span>
+      <div className="fcta-dash-bars">
+        {MINI_BARS.map((v, i) => <i key={i} style={{ height: `${v}%`, transitionDelay: `${i * 60}ms` }} />)}
+      </div>
     </div>
   );
 }

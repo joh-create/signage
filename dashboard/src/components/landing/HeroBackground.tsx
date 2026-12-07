@@ -1,41 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, type RefObject } from 'react';
-import { MapPin } from 'lucide-react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useDesktopPointer, usePrefersReducedMotion } from './motion';
-
-const HeroGraphicsSvg = lazy(() => import('./HeroGraphicsSvg'));
-
-interface ParticleSpec {
-  left: string;
-  size: number;
-  duration: number;
-  delay: number;
-  driftX: number;
-  opacity: number;
-}
-
-// 24 deterministic particles so SSR/hydration and renders are consistent; first 8 shown on mobile.
-const PARTICLES: ParticleSpec[] = Array.from({ length: 24 }, (_, i) => {
-  const s1 = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
-  const r1 = s1 - Math.floor(s1);
-  const s2 = Math.sin(i * 93.9898 + 19.133) * 23421.631;
-  const r2 = s2 - Math.floor(s2);
-  const s3 = Math.sin(i * 41.1234 + 61.7) * 19283.41;
-  const r3 = s3 - Math.floor(s3);
-  return {
-    left: `${(3 + ((i * 4.1 + r1 * 3.5) % 94)).toFixed(2)}%`,
-    size: 2 + Math.round(r2 * 2.5),
-    duration: 12 + Math.round(r3 * 14),
-    delay: -Math.round(r1 * 20),
-    driftX: Math.round((r2 - 0.5) * 26),
-    opacity: 0.22 + r3 * 0.4,
-  };
-});
-
-const LOCATION_PINS = [
-  { label: 'Main Street', cls: 'lp-loc-pin-1', delay: '0s' },
-  { label: 'City Mall', cls: 'lp-loc-pin-2', delay: '-2.2s' },
-  { label: 'Food Court', cls: 'lp-loc-pin-3', delay: '-4.4s' },
-];
 
 export function HeroBackground({
   heroRef,
@@ -113,44 +77,6 @@ export function HeroBackground({
       {/* Lerped desktop cursor spotlight */}
       {desktopPointer && !reduced && <div ref={spotRef} className="lp-hero-spotlight" />}
 
-      {/* 24 floating particles (CSS hides 16 on mobile < 768px to keep 8) */}
-      <div className="lp-hero-particles">
-        {PARTICLES.map((p, i) => (
-          <i
-            key={i}
-            className={`lp-hero-particle ${i >= 8 ? 'lp-particle-desktop' : ''}`}
-            style={{
-              left: p.left,
-              width: `${p.size}px`,
-              height: `${p.size}px`,
-              opacity: p.opacity,
-              animationDuration: `${p.duration}s`,
-              animationDelay: `${p.delay}s`,
-              ['--dx' as string]: `${p.driftX}px`,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Lazy-loaded decorative broadcast rings, signal arcs & "+"/dot markers */}
-      <Suspense fallback={null}>
-        <HeroGraphicsSvg />
-      </Suspense>
-
-      {/* Small floating location pin badges drifting gently on different phases */}
-      <div className="lp-hero-pins">
-        {LOCATION_PINS.map((pin) => (
-          <span
-            key={pin.label}
-            className={`lp-loc-pin ${pin.cls}`}
-            style={{ animationDelay: pin.delay }}
-          >
-            <span className="lp-loc-pin-ring" />
-            <MapPin size={11} strokeWidth={2.2} />
-            <span>{pin.label}</span>
-          </span>
-        ))}
-      </div>
     </div>
   );
 }
