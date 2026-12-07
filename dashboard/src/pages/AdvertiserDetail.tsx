@@ -6,6 +6,7 @@ import { useAuth } from '../auth';
 import { useAsync } from '../hooks';
 import type { Ad } from '../types';
 import { AdForm } from '../components/AdForm';
+import { Button } from '../components/Button';
 import { BackLink, Empty, ErrorBox, Loading } from '../components/common';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { useToast } from '../components/Toast';
@@ -47,17 +48,24 @@ function AdvertiserAds({ id }: { id: number }) {
             {[a.phone, a.email].filter(Boolean).join(' · ') || 'No contact details'}
             {canEdit && <> · <button className="link" onClick={() => setEditing(true)}>Edit details</button></>}
             {canEdit && ads.data && !list.length && (
-              <> · <ConfirmButton className="link text-bad" danger title={`Delete ${a.name}?`} confirmLabel="Delete"
+              <> · <ConfirmButton asLink className="link text-bad" danger title={`Delete ${a.name}?`} confirmLabel="Delete"
                 onConfirm={async () => { await api.deleteAdvertiser(a.id); toast('Advertiser deleted'); navigate('/advertisers'); }}>
                 Delete
               </ConfirmButton></>
             )}
           </p>
         </div>
-        <div className="page-actions">
-          <Link className="btn" to={`/reports?advertiserId=${a.id}`}>View report</Link>
-          {canEdit && <button className="btn btn-primary btn-lg" onClick={() => setAdding(true)}><Plus size={16} aria-hidden /> Add ad</button>}
-        </div>
+          {canEdit && (
+            <div className="page-actions">
+              <Button variant="secondary" to={`/reports?advertiserId=${a.id}`}>View report</Button>
+              <Button variant="primary" size="lg" onClick={() => setAdding(true)}><Plus size={16} aria-hidden /> Add ad</Button>
+            </div>
+          )}
+          {!canEdit && (
+            <div className="page-actions">
+              <Button variant="secondary" to={`/reports?advertiserId=${a.id}`}>View report</Button>
+            </div>
+          )}
       </div>
 
       <AdGrid ads={ads} plays={plays.data?.rows} empty="No ads yet. Click “+ Add ad” to upload a photo or video." onSaved={reload} />

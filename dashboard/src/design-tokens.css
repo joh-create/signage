@@ -1,14 +1,10 @@
 /* =====================================================================================
- * ELB design tokens: public site (landing + footer). One file, reused everywhere.
- *   style   Premium editorial SaaS: Instrument Serif display (one italic gradient accent
- *           word per heading), 1px low-opacity borders, soft glows, faint masked grid,
- *           bento cards, glass chips. No heavy shadows.
- *   type    Instrument Serif 400 (+italic) · Inter (body) · JetBrains Mono (labels)
- *   colour  ELB violet primary, lilac accent, emerald for LIVE / ON AIR.
- *           Dark sections #0B0618 → #120A2A (violet-tinted near-black); light #FAF8F5.
- *
- * Namespaced --elb-* so nothing collides with the admin tokens in styles.css.
- * Light semantic roles on :root; `.elb-dark` remaps the SAME names for dark sections.
+ * ELB design tokens: single source of truth for the entire product (landing, auth, app).
+ *   type    Bricolage Grotesque (display, headings, KPI numerals)
+ *           Plus Jakarta Sans (body, UI, nav links, buttons)
+ *           JetBrains Mono (mono labels, eyebrows, table headers, IDs, timestamps)
+ *   colour  ELB violet primary (#6938e8), lilac accent, emerald for LIVE / ON AIR.
+ *           Dark sections #0B0618 -> #120A2A; light #FAF8F5.
  * ===================================================================================== */
 
 :root {
@@ -27,11 +23,17 @@
   --elb-emerald-300: #6ee7b7;
   --elb-emerald-400: #34d399;
   --elb-emerald-500: #10b981;
+  --elb-emerald-600: #059669;
   --elb-emerald-700: #047857;
   --elb-amber-300: #fcd34d;
+  --elb-amber-500: #f59e0b;
+  --elb-amber-600: #d97706;
   --elb-amber-700: #b45309;
   --elb-rose-400: #fb7185;
+  --elb-rose-500: #ef4444;
+  --elb-rose-600: #dc2626;
   --elb-rose-700: #be123c;
+  --elb-sky-700: #0369a1;
   --elb-ink-1000: #07040f;
   --elb-ink-950: #0b0618;   /* dark section base */
   --elb-ink-900: #120a2a;   /* dark section tint */
@@ -62,43 +64,51 @@
   --elb-primary-glow: rgb(127 85 236 / 0.45);
   --elb-on-primary: #ffffff;
   --elb-primary-soft: rgb(105 56 232 / 0.08);
-  --elb-accent: var(--elb-violet-400);
-  --elb-accent: var(--elb-violet-600); /* accent word: same weight, solid colour */
+  --elb-accent: var(--elb-violet-600);
   --elb-accent-grad: linear-gradient(95deg, var(--elb-violet-700) 0%, var(--elb-violet-500) 100%);
   --elb-success: var(--elb-emerald-700);
   --elb-success-mark: var(--elb-emerald-500);
   --elb-success-soft: rgb(16 185 129 / 0.12);
   --elb-warning: var(--elb-amber-700);
+  --elb-warning-soft: rgb(245 158 11 / 0.14);
   --elb-danger: var(--elb-rose-700);
+  --elb-danger-soft: rgb(220 38 38 / 0.1);
+  --elb-info: var(--elb-sky-700);
+  --elb-info-soft: rgb(3 105 161 / 0.1);
   --elb-ring: var(--elb-violet-600);
   --elb-grid-line: rgb(22 19 29 / 0.05);
   --elb-glass: rgb(255 255 255 / 0.72);
 
-  /* ---------- Typography (elevaitelabs.in: Bricolage Grotesque display + Plus Jakarta Sans body) ---------- */
+  /* ---------- Typography (Bricolage Grotesque display · Plus Jakarta Sans UI/body · JetBrains Mono labels) ---------- */
   --elb-font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
   --elb-font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --elb-font-label: var(--elb-font-body);
-  --elb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-  --elb-fs-display-xl: clamp(2.75rem, 6.2vw, 5rem);   /* hero 44 → 80 */
-  --elb-fs-display-lg: clamp(2.125rem, 4.4vw, 3.25rem); /* section headings 34 → 52 */
-  --elb-fs-h3: clamp(1.5rem, 2.4vw, 2rem);              /* card titles 24 → 32 */
-  --elb-fs-lead: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); /* 16 → 18 */
-  --elb-fs-body: 1.0625rem;                             /* 17 */
-  --elb-fs-body-sm: 0.875rem;
-  --elb-fs-label: 0.75rem;     /* 12, uppercase tracked sans */
-  --elb-fs-label-xs: 0.6875rem; /* 11 */
+  --elb-font-label: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --elb-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --elb-fs-display-xl: clamp(2.75rem, 6.2vw, 5rem);          /* hero 44 -> 80 */
+  --elb-fs-display-lg: clamp(2.125rem, 4.4vw, 3.25rem);      /* landing section headings 34 -> 52 */
+  --elb-fs-page-title: clamp(1.75rem, 1.35rem + 1.2vw, 2.5rem); /* app page titles 28 -> 40 */
+  --elb-fs-h3: clamp(1.5rem, 2.4vw, 2rem);                   /* landing card titles 24 -> 32 */
+  --elb-fs-card-title: clamp(1.125rem, 1rem + 0.4vw, 1.375rem); /* app card titles 18 -> 22 */
+  --elb-fs-kpi: clamp(1.85rem, 1.5rem + 0.65vw, 2.25rem);    /* app KPI numbers */
+  --elb-fs-lead: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);    /* 16 -> 18 */
+  --elb-fs-body: 1.0625rem;                                  /* 17px marketing */
+  --elb-fs-body-app: 0.875rem;                               /* 14px in-app & dense tables */
+  --elb-fs-body-sm: 0.875rem;                                /* 14px buttons / nav links */
+  --elb-fs-ui-xs: 0.8125rem;                                 /* 13px form labels */
+  --elb-fs-label: 0.6875rem;                                 /* 11px mono uppercase */
+  --elb-fs-label-xs: 0.6875rem;                              /* 11px */
   --elb-lh-display: 1.05;
-  --elb-lh-heading: 1.05;
+  --elb-lh-heading: 1.08;
   --elb-lh-body: 1.6;
   --elb-ls-display: -0.025em;
   --elb-ls-heading: -0.025em;
   --elb-ls-title: -0.015em;
-  --elb-ls-label: 0.14em;
-  --elb-fw-display: 800;  /* hero / CTA */
-  --elb-fw-h2: 700;       /* section headings, numerals */
-  --elb-fw-h3: 700;       /* card + list titles */
-  --elb-fw-label: 500;
-  --elb-fw-num: var(--elb-fw-h2);   /* big numerals (stats, KPIs) */
+  --elb-ls-label: 0.08em;
+  --elb-fw-display: 800;  /* Bricolage Grotesque hero / CTA */
+  --elb-fw-h2: 700;       /* section & page headings */
+  --elb-fw-h3: 700;       /* card & list titles */
+  --elb-fw-label: 500;    /* buttons, mono labels, nav links */
+  --elb-fw-num: 700;      /* big numerals (stats, KPIs) */
   --elb-em-style: normal;
   --elb-measure: 60ch;
 
@@ -115,7 +125,7 @@
   --elb-space-16: 4rem;
   --elb-space-24: 6rem;
   --elb-space-32: 8rem;
-  --elb-section-y: clamp(4rem, 2rem + 5vw, 8rem);   /* py-16 mobile → py-32 desktop */
+  --elb-section-y: clamp(4rem, 2rem + 5vw, 8rem);   /* py-16 mobile -> py-32 desktop */
   --elb-container: 1280px;
   --elb-container-wide: 1280px;
   --elb-gutter: 1.5rem;
@@ -127,6 +137,21 @@
   --elb-radius-xl: 24px;
   --elb-radius-2xl: 32px;
   --elb-radius-pill: 999px;
+
+  /* ---------- Controls, cards, chips, badges (from landing page) ---------- */
+  --elb-btn-radius: var(--elb-radius-pill);
+  --elb-btn-font: var(--elb-font-body);
+  --elb-btn-fw: var(--elb-fw-label);
+  --elb-btn-h-sm: 36px;
+  --elb-btn-h-md: 44px;
+  --elb-btn-h-lg: 52px;
+  --elb-btn-px-sm: 0.9rem;
+  --elb-btn-px-md: 1.15rem;
+  --elb-btn-px-lg: 1.5rem;
+  --elb-input-h: 44px;
+  --elb-input-radius: var(--elb-radius-md);
+  --elb-card-radius: var(--elb-radius-xl);
+  --elb-card-radius-app: 20px;
 
   /* ---------- Elevation: borders + glows ---------- */
   --elb-shadow-xs: 0 1px 2px rgb(12 10 20 / 0.05);
@@ -149,11 +174,22 @@
   /* ---------- Layers / layout ---------- */
   --elb-z-nav: 30;
   --elb-z-drawer: 60;
-  --elb-nav-h: 72px;
+  --elb-nav-h: 88px;
+  --elb-nav-h-scrolled: 68px;
+
+  /* ---------- Header color palette ---------- */
+  --elb-nav-surface: rgba(250, 248, 245, 0.85);
+  --elb-nav-text: #0b0618;
+  --elb-nav-muted: #6b6880;
+  --elb-nav-accent-how: #7c3aed;
+  --elb-nav-accent-why: #c026d3;
+  --elb-nav-accent-pricing: #10b981;
+  --elb-nav-accent-faq: #f59e0b;
 }
 
 /* ---------- Semantic: dark sections ---------- */
-.elb-dark {
+.elb-dark,
+[data-theme='dark'] {
   --elb-bg: var(--elb-ink-950);
   --elb-bg-alt: var(--elb-ink-900);
   --elb-surface: rgb(255 255 255 / 0.035);
@@ -170,13 +206,181 @@
   --elb-accent-grad: linear-gradient(95deg, var(--elb-violet-300) 0%, var(--elb-lilac-200) 100%);
   --elb-success: var(--elb-emerald-300);
   --elb-success-soft: rgb(16 185 129 / 0.14);
+  --elb-warning: var(--elb-amber-300);
+  --elb-warning-soft: rgb(245 158 11 / 0.16);
+  --elb-danger: #fda4af;
+  --elb-danger-soft: rgb(220 38 38 / 0.16);
+  --elb-info: #7dd3fc;
+  --elb-info-soft: rgb(56 189 248 / 0.16);
   --elb-ring: var(--elb-violet-300);
   --elb-grid-line: rgb(255 255 255 / 0.045);
   --elb-glass: rgb(22 14 48 / 0.62);
   color-scheme: dark;
 }
 
-/* Contrast (WCAG 2.x, measured with the relative-luminance formula; AA = 4.5 body / 3.0 large):
- *  light  text #16131d/#faf8f5 17.3 · body #48434f 9.0 · muted #5f5a66 6.3 · accent #5527cc 7.8
- *  dark   text #f6f3ff/#0c0a14 17.9 · body #cdc6de 11.9 · muted #a29bb6 7.4 · accent #bba3f7 9.1
- *  white on #6938e8 6.3 · white on #7f55ec 4.8 · #047857 on paper 5.2 · #6ee7b7 on ink 12.9 */
+/* ---------- Shared Button (copied from landing page Register / Client login / Start advertising / How it works) ---------- */
+.elb-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--elb-space-2);
+  min-height: var(--elb-btn-h-md);
+  padding: 0 var(--elb-btn-px-md);
+  border-radius: var(--elb-btn-radius);
+  border: 1px solid transparent;
+  font-family: var(--elb-btn-font);
+  font-size: var(--elb-fs-body-sm);
+  font-weight: var(--elb-btn-fw);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    background-color var(--elb-dur-fast) ease,
+    border-color var(--elb-dur-fast) ease,
+    color var(--elb-dur-fast) ease,
+    box-shadow var(--elb-dur) ease,
+    transform var(--elb-dur-fast) ease,
+    filter var(--elb-dur-fast) ease;
+}
+.elb-btn:hover { text-decoration: none; }
+.elb-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.98); }
+.elb-btn:disabled,
+.elb-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
+}
+.elb-btn:focus-visible { outline: none; box-shadow: var(--elb-focus-ring); }
+
+.elb-btn-sm { min-height: var(--elb-btn-h-sm); padding: 0 var(--elb-btn-px-sm); font-size: var(--elb-fs-ui-xs); gap: 0.375rem; }
+.elb-btn-md { min-height: var(--elb-btn-h-md); padding: 0 var(--elb-btn-px-md); font-size: var(--elb-fs-body-sm); }
+.elb-btn-lg { min-height: var(--elb-btn-h-lg); padding: 0 var(--elb-btn-px-lg); font-size: 0.9375rem; }
+.elb-btn-block { width: 100%; }
+
+.elb-btn-primary,
+.elb-btn-primary:visited {
+  background: var(--elb-violet-600);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.elb-btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--elb-violet-500);
+  color: #ffffff;
+}
+.elb-btn-primary:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--elb-violet-700);
+  color: #ffffff;
+}
+
+.elb-btn-secondary,
+.elb-btn-secondary:visited {
+  background: transparent;
+  border-color: rgba(11, 6, 24, 0.24);
+  color: #0b0618;
+}
+.elb-btn-secondary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: rgba(11, 6, 24, 0.05);
+  border-color: rgba(11, 6, 24, 0.45);
+  color: #0b0618;
+}
+.elb-dark .elb-btn-secondary,
+.elb-dark .elb-btn-secondary:visited,
+[data-theme='dark'] .elb-btn-secondary,
+[data-theme='dark'] .elb-btn-secondary:visited {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.elb-dark .elb-btn-secondary:hover:not(:disabled):not([aria-disabled='true']),
+[data-theme='dark'] .elb-btn-secondary:hover:not(:disabled):not([aria-disabled='true']) {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.elb-btn-ghost,
+.elb-btn-ghost:visited {
+  background: transparent;
+  border-color: transparent;
+  color: var(--elb-violet-700);
+}
+.elb-btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--elb-primary-soft);
+  color: var(--elb-violet-700);
+}
+.elb-dark .elb-btn-ghost,
+.elb-dark .elb-btn-ghost:visited,
+[data-theme='dark'] .elb-btn-ghost,
+[data-theme='dark'] .elb-btn-ghost:visited {
+  color: #e9ddff;
+}
+.elb-dark .elb-btn-ghost:hover:not(:disabled):not([aria-disabled='true']),
+[data-theme='dark'] .elb-btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.elb-btn-danger,
+.elb-btn-danger:visited {
+  background: var(--elb-rose-600);
+  border-color: transparent;
+  color: #ffffff;
+}
+.elb-btn-danger:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--elb-rose-700);
+  color: #ffffff;
+}
+
+.elb-btn-danger-ghost,
+.elb-btn-danger-ghost:visited {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.24);
+  color: var(--elb-rose-700);
+}
+.elb-btn-danger-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(220, 38, 38, 0.4);
+}
+[data-theme='dark'] .elb-btn-danger-ghost,
+[data-theme='dark'] .elb-btn-danger-ghost:visited {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #fda4af;
+}
+
+.elb-btn-white,
+.elb-btn-white:visited {
+  background: #ffffff;
+  color: #5527cc;
+  border-color: transparent;
+  box-shadow: 0 12px 30px -10px rgba(11, 6, 24, 0.35);
+}
+.elb-btn-white:hover:not(:disabled):not([aria-disabled='true']) {
+  background: #ffffff;
+  color: #5527cc;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -10px rgba(11, 6, 24, 0.45);
+}
+
+.elb-btn-arrow svg:last-child { transition: transform var(--elb-dur) var(--elb-ease-out); }
+.elb-btn-arrow:hover:not(:disabled):not([aria-disabled='true']) svg:last-child { transform: translateX(3px); }
+
+.elb-btn-content { display: inline-flex; align-items: center; justify-content: center; gap: var(--elb-space-2); opacity: 0; }
+.elb-btn-spinner-wrap { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.elb-btn-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: elb-spin 0.7s linear infinite;
+}
+@keyframes elb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .elb-btn, .elb-btn-arrow svg:last-child { transition: none; }
+}

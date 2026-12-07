@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Mail } from 'lucide-react';
 import { useAuth } from '../auth';
 import { errorMessage } from '../api';
 import { BRAND } from '../components/common';
+import { Button } from '../components/Button';
 import { AuthShell, PasswordInput } from '../components/AuthShell';
 
 export function LoginPage() {
@@ -114,9 +115,10 @@ export function LoginPage() {
           />
           {fieldErrors.password && <span id={pwErrId} className="field-error" role="alert">{fieldErrors.password}</span>}
         </div>
-        <button type="submit" className="btn auth-submit" disabled={busy}>
-          {busy ? <><span className="spinner" aria-hidden /> Signing in…</> : <>Sign in <ArrowRight size={18} aria-hidden /></>}
-        </button>
+        <Button type="submit" variant="primary" size="lg" block arrow loading={busy} className="auth-submit">
+          <span>Sign in</span>
+          <ArrowRight size={18} aria-hidden />
+        </Button>
       </form>
       <p className="auth-alt">New advertiser? <Link to="/register">Create an account</Link></p>
     </AuthShell>

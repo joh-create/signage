@@ -6,6 +6,7 @@ import { useAsync } from '../hooks';
 import { ACCEPTED_TYPES, probeMedia, titleFromFilename, validateFile } from '../media';
 import type { Ad, AdRun } from '../types';
 import { ALL_DAYS, DAY_LABELS, DEFAULT_RUN, classNames, formatBytes, runSummary } from '../utils';
+import { Button } from './Button';
 import { ConfirmButton } from './ConfirmButton';
 import { Field } from './common';
 import { IdSelect } from './Selects';
@@ -253,9 +254,9 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
           <div className="form-row">
             <Field label="Plays per loop" hint="How many times it shows in each loop, spread evenly">
               <div className="stepper">
-                <button type="button" className="btn" disabled={run.playsPerLoop <= 1} onClick={() => set({ playsPerLoop: run.playsPerLoop - 1 })} aria-label="Fewer plays per loop"><Minus size={16} /></button>
+                <Button variant="secondary" disabled={run.playsPerLoop <= 1} onClick={() => set({ playsPerLoop: run.playsPerLoop - 1 })} aria-label="Fewer plays per loop"><Minus size={16} /></Button>
                 <span className="stepper-value">{run.playsPerLoop}×</span>
-                <button type="button" className="btn" disabled={run.playsPerLoop >= 10} onClick={() => set({ playsPerLoop: run.playsPerLoop + 1 })} aria-label="More plays per loop"><Plus size={16} /></button>
+                <Button variant="secondary" disabled={run.playsPerLoop >= 10} onClick={() => set({ playsPerLoop: run.playsPerLoop + 1 })} aria-label="More plays per loop"><Plus size={16} /></Button>
               </div>
             </Field>
             <Field label={`Priority: ${run.priority}`} hint="1–10 · higher plays earlier in the loop">
@@ -281,7 +282,8 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
         <div className="form-actions">
           {ad && (
             <ConfirmButton
-              className="btn btn-link text-bad push-left"
+              variant="ghost"
+              className="text-bad push-left"
               danger
               title="Remove this ad?"
               message="It stops playing on all screens. Its play history stays in reports."
@@ -295,8 +297,8 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
               Remove ad
             </ConfirmButton>
           )}
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>{busy ? (ad ? 'Saving…' : 'Uploading…') : ad ? 'Save' : 'Add ad'}</button>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>{ad ? 'Save' : 'Add ad'}</Button>
         </div>
       </form>
     </Modal>

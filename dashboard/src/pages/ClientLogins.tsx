@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import type { Advertiser, TeamUser } from '../types';
 import { Badge } from '../components/StatusBadge';
+import { Button } from '../components/Button';
 import { Card, ErrorBox, Field, Loading } from '../components/common';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Modal } from '../components/Modal';
@@ -35,7 +36,7 @@ export function ClientLogins({ advertiser }: { advertiser: Advertiser }) {
   return (
     <Card
       title="Client portal logins"
-      actions={isAdmin && <button className="btn btn-sm" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Add login</button>}
+      actions={isAdmin && <Button size="sm" variant="secondary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Add login</Button>}
     >
       <p className="muted small">
         {advertiser.name} can sign in at <span className="code-inline">{portalUrl}</span> to upload ads for approval and see their plays.
@@ -59,7 +60,7 @@ export function ClientLogins({ advertiser }: { advertiser: Advertiser }) {
                       <button className="link" onClick={() => setEditing(u)}>Edit</button>
                       {' · '}
                       {u.isActive ? (
-                        <ConfirmButton className="link text-bad" danger title={`Disable ${u.email}?`} confirmLabel="Disable"
+                        <ConfirmButton asLink className="link text-bad" danger title={`Disable ${u.email}?`} confirmLabel="Disable"
                           message="They can no longer sign in. Their ads keep playing."
                           onConfirm={async () => { await api.deactivateUser(u.id); toast('Login disabled'); await logins.reload(); }}>
                           Disable
@@ -112,8 +113,8 @@ function LoginModal({ advertiser, login, portalUrl, onClose, onSaved }: {
           <p>Send these details to the client. The password isn’t shown again.</p>
           <pre className="code-block">{text}</pre>
           <div className="form-actions">
-            <button className="btn" onClick={() => void navigator.clipboard?.writeText(text)}>Copy</button>
-            <button className="btn btn-primary" onClick={onSaved}>Done</button>
+            <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(text)}>Copy</Button>
+            <Button variant="primary" onClick={onSaved}>Done</Button>
           </div>
         </div>
       </Modal>
@@ -132,12 +133,12 @@ function LoginModal({ advertiser, login, portalUrl, onClose, onSaved }: {
           <div className="input-row">
             <input className="input mono" type="text" autoComplete="new-password" required={!login} minLength={8} value={password}
               onChange={(e) => setPassword(e.target.value)} />
-            <button type="button" className="btn" onClick={() => setPassword(tempPassword())}>Generate</button>
+            <Button variant="secondary" onClick={() => setPassword(tempPassword())}>Generate</Button>
           </div>
         </Field>
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>{login ? 'Save' : 'Create login'}</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>{login ? 'Save' : 'Create login'}</Button>
         </div>
       </form>
     </Modal>

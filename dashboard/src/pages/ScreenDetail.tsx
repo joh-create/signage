@@ -8,6 +8,7 @@ import { useAction, useAsync } from '../hooks';
 import { useLookups } from '../lookups';
 import { buildLoop, isActive, nowParts } from '../rotation';
 import type { Ad, CommandType, DeviceDetail } from '../types';
+import { Button } from '../components/Button';
 import { Card, ErrorBox, Field, Loading, PageHeader, Stat, ChartTooltip, chartAxis } from '../components/common';
 import { CommandStatusBadge, DeviceStatusBadge } from '../components/StatusBadge';
 import { ConfirmButton } from '../components/ConfirmButton';
@@ -49,7 +50,7 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
       <ErrorBox error={error} />
       {d.lastError && <div className="alert alert-warn"><strong>Last error:</strong> {d.lastError}</div>}
 
-      <div className="stats-grid">
+      <div className="stats-grid stats-grid-6">
         <Stat icon={Activity} label="Last seen" value={timeAgo(d.lastSeenAt)} tone={d.status === 'active' ? (d.online ? 'ok' : 'bad') : undefined} />
         <Stat icon={PlayCircle} label="Now playing" value={<span className="small">{d.currentAdTitle ?? '—'}</span>} />
         <Stat icon={Timer} label="Uptime" value={formatUptime(d.uptimeSec)} />
@@ -68,8 +69,8 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
         <Card title="Commands">
           {canEdit ? (
             <div className="button-grid">
-              <button className="btn" onClick={() => send('refresh_playlist').catch((e) => toast(errorMessage(e), 'error'))}>Refresh content</button>
-              <button className="btn" onClick={() => send('restart_app').catch((e) => toast(errorMessage(e), 'error'))}>Restart app</button>
+              <Button variant="secondary" onClick={() => send('refresh_playlist').catch((e) => toast(errorMessage(e), 'error'))}>Refresh content</Button>
+              <Button variant="secondary" onClick={() => send('restart_app').catch((e) => toast(errorMessage(e), 'error'))}>Restart app</Button>
               {d.deviceOwner !== false && (
                 <ConfirmButton title="Reboot device?" message="The screen will be blank for about a minute." danger confirmLabel="Reboot" onConfirm={() => send('reboot')}>
                   Reboot
@@ -168,7 +169,7 @@ function ScreenshotCard({ device: d, canEdit, reload }: { device: DeviceDetail; 
     <Card
       title="Screenshot"
       actions={canEdit && (
-        <button className="btn btn-sm" onClick={capture} disabled={waiting}>{waiting ? 'Waiting for screen…' : 'Capture now'}</button>
+        <Button size="sm" variant="secondary" onClick={capture} loading={waiting}>{waiting ? 'Waiting for screen…' : 'Capture now'}</Button>
       )}
     >
       {d.screenshotUrl ? (
@@ -283,11 +284,12 @@ function AdvertiseCard({ device: d, canEdit, reload }: { device: DeviceDetail; c
               <div className="field-label mt">Public link</div>
               <code className="code-inline break">{url}</code>
               <div className="link-row">
-                <button className="btn btn-sm" onClick={copy}>Copy link</button>
-                <a className="btn btn-sm" href={url} target="_blank" rel="noreferrer">Open form</a>
+                <Button size="sm" variant="secondary" onClick={copy}>Copy link</Button>
+                <Button size="sm" variant="secondary" href={url} target="_blank" rel="noreferrer">Open form</Button>
                 {canEdit && (
                   <ConfirmButton
-                    className="btn btn-sm"
+                    size="sm"
+                    variant="secondary"
                     title="Generate a new QR code?"
                     message="The old QR code and link stop working immediately. Reprint anything that shows the old code."
                     confirmLabel="Regenerate"
@@ -434,7 +436,7 @@ function SettingsCard({ device: d, reload }: { device: DeviceDetail; reload: () 
           >
             Delete
           </ConfirmButton>
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          <Button type="submit" variant="primary" loading={busy}>Save</Button>
         </div>
       </form>
     </Card>
@@ -599,15 +601,15 @@ function ChooseAdsButton({ device: d, onSaved }: { device: DeviceDetail; onSaved
 
   return (
     <>
-      <button className="btn btn-sm btn-primary" onClick={openPicker}>Choose ads</button>
+      <Button size="sm" variant="primary" onClick={openPicker}>Choose ads</Button>
       {open && (
         <Modal
           title={`Ads on ${d.name}`}
           onClose={() => !busy && setOpen(false)}
           footer={
             <>
-              <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
-              <button className="btn btn-primary" onClick={save} disabled={busy || !ads}>{busy ? 'Saving…' : 'Save'}</button>
+              <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+              <Button variant="primary" onClick={save} loading={busy} disabled={!ads}>Save</Button>
             </>
           }
         >

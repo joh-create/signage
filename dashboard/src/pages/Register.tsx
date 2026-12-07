@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api, errorMessage } from '../api';
 import { BRAND } from '../components/common';
+import { Button } from '../components/Button';
 import { LEGAL } from '../components/landing/site';
 import { AuthShell, PasswordInput } from '../components/AuthShell';
 
@@ -136,8 +137,8 @@ export function RegisterPage() {
             the password you chose, then upload your first ad.
           </p>
           <div className="register-actions">
-            <Link to="/" className="btn">Back to home</Link>
-            <Link to="/login" className="btn btn-primary">Go to sign in</Link>
+            <Button to="/" variant="secondary">Back to home</Button>
+            <Button to="/login" variant="primary">Go to sign in</Button>
           </div>
         </div>
       </AuthShell>
@@ -211,7 +212,7 @@ export function RegisterPage() {
         </div>
         <div className="field">
           <label className="field-label" htmlFor={id('msg')}>What would you like to advertise? <span className="field-opt">(optional)</span></label>
-          <textarea id={id('msg')} className="input" rows={3} maxLength={1000} value={f.message} onChange={set('message')} />
+          <textarea id={id('msg')} className="input" rows={2} maxLength={1000} value={f.message} onChange={set('message')} />
         </div>
 
         <div className="form-section-label">Your login</div>
@@ -313,9 +314,19 @@ export function RegisterPage() {
         </p>
 
         <div className="auth-submit-sticky">
-          <button type="submit" className="btn auth-submit" disabled={busy || !isFormValid}>
-            {busy && <span className="spinner" aria-hidden />} {busy ? 'Sending…' : 'Create my account'}
-          </button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            arrow
+            loading={busy}
+            disabled={!isFormValid}
+            className="auth-submit"
+          >
+            <span>Create my account</span>
+            <ArrowRight size={18} aria-hidden />
+          </Button>
         </div>
       </form>
       <p className="auth-alt">Already have an account? <Link to="/login">Sign in</Link></p>

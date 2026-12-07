@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Button, type ButtonSize, type ButtonVariant } from './Button';
 import { Modal } from './Modal';
 import { errorMessage } from '../api';
 
@@ -9,13 +10,27 @@ interface Props {
   message?: ReactNode;
   confirmLabel?: string;
   className?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Render as plain text link instead of pill button (e.g. inline table actions). */
+  asLink?: boolean;
   danger?: boolean;
   disabled?: boolean;
 }
 
 /** Button that asks for confirmation in a modal before running an action. */
 export function ConfirmButton({
-  onConfirm, children, title = 'Are you sure?', message, confirmLabel = 'Confirm', className = 'btn', danger, disabled,
+  onConfirm,
+  children,
+  title = 'Are you sure?',
+  message,
+  confirmLabel = 'Confirm',
+  className = '',
+  variant = 'secondary',
+  size = 'md',
+  asLink = false,
+  danger,
+  disabled,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,19 +51,25 @@ export function ConfirmButton({
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)}>
-        {children}
-      </button>
+      {asLink ? (
+        <button type="button" className={className || 'link'} disabled={disabled} onClick={() => setOpen(true)}>
+          {children}
+        </button>
+      ) : (
+        <Button variant={variant} size={size} className={className} disabled={disabled} onClick={() => setOpen(true)}>
+          {children}
+        </Button>
+      )}
       {open && (
         <Modal
           title={title}
           onClose={() => !busy && setOpen(false)}
           footer={
             <>
-              <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
-              <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={confirm} disabled={busy}>
-                {busy ? 'Working…' : confirmLabel}
-              </button>
+              <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+              <Button variant={danger ? 'danger' : 'primary'} onClick={confirm} loading={busy}>
+                {confirmLabel}
+              </Button>
             </>
           }
         >

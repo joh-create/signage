@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from './Button';
 
 /**
  * ELB date picker: a drop-in for <input type="date"> whose calendar follows the design system
@@ -229,9 +230,9 @@ export function DatePicker({ value, onChange, min, max, required, placeholder = 
             </div>
             <div className="dp-foot">
               {!required && value ? (
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => { onChange(''); close(); }}>Clear</button>
+                <Button size="sm" variant="ghost" onClick={() => { onChange(''); close(); }}>Clear</Button>
               ) : <span />}
-              <button type="button" className="btn btn-sm" disabled={!inRange(today)} onClick={() => pick(today)}>Today</button>
+              <Button size="sm" variant="secondary" disabled={!inRange(today)} onClick={() => pick(today)}>Today</Button>
             </div>
           </div>,
           document.body,

@@ -3,11 +3,48 @@
  * TODO(content): swap the placeholder contact details, social URLs, legal links and stat
  * fallbacks below for real ones before launch.
  */
-export const NAV_LINKS = [
-  { href: '#how', label: 'How it works' },
-  { href: '#why', label: 'Why ELB' },
-  { href: '#pricing', label: 'Pricing' },
-  { href: '#faq', label: 'FAQ' },
+export interface NavLinkItem {
+  href: string;
+  label: string;
+  accent: string;
+  accentDark: string;
+  accentBg: string;
+  accentBorder: string;
+}
+
+export const NAV_LINKS: NavLinkItem[] = [
+  {
+    href: '#how',
+    label: 'How it works',
+    accent: '#7C3AED',
+    accentDark: '#5B21B6',
+    accentBg: 'rgba(124, 58, 237, 0.14)',
+    accentBorder: 'rgba(124, 58, 237, 0.35)',
+  },
+  {
+    href: '#why',
+    label: 'Why ELB',
+    accent: '#C026D3',
+    accentDark: '#86198F',
+    accentBg: 'rgba(192, 38, 211, 0.14)',
+    accentBorder: 'rgba(192, 38, 211, 0.35)',
+  },
+  {
+    href: '#pricing',
+    label: 'Pricing',
+    accent: '#10B981',
+    accentDark: '#065F46',
+    accentBg: 'rgba(16, 185, 129, 0.14)',
+    accentBorder: 'rgba(16, 185, 129, 0.35)',
+  },
+  {
+    href: '#faq',
+    label: 'FAQ',
+    accent: '#F59E0B',
+    accentDark: '#92400E',
+    accentBg: 'rgba(245, 158, 11, 0.14)',
+    accentBorder: 'rgba(245, 158, 11, 0.35)',
+  },
 ];
 
 export const CONTACT = {

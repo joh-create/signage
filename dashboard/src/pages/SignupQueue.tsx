@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import type { ReviewStatus, Signup } from '../types';
 import { Badge } from '../components/StatusBadge';
+import { Button } from '../components/Button';
 import { Empty, ErrorBox, Field, Loading } from '../components/common';
 import { IdSelect } from '../components/Selects';
 import { Modal } from '../components/Modal';
@@ -65,8 +66,8 @@ export function SignupQueue({ onChange }: { onChange: () => void }) {
               </dl>
               {canEdit && s.status === 'pending' && (
                 <div className="form-actions approval-actions">
-                  <button className="btn btn-link text-bad" onClick={() => setRejecting(s)}>Reject</button>
-                  <button className="btn btn-primary" onClick={() => setApproving(s)}>Approve…</button>
+                  <Button variant="danger-ghost" onClick={() => setRejecting(s)}>Reject</Button>
+                  <Button variant="primary" onClick={() => setApproving(s)}>Approve…</Button>
                 </div>
               )}
             </section>
@@ -112,8 +113,8 @@ function ApproveModal({ signup, onClose, onDone }: { signup: Signup; onClose: ()
           </Field>
         )}
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy || (mode === 'existing' && !advertiserId)}>{busy ? 'Approving…' : 'Approve'}</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy} disabled={mode === 'existing' && !advertiserId}>Approve</Button>
         </div>
       </form>
     </Modal>
@@ -136,8 +137,8 @@ function RejectModal({ signup, onClose, onDone }: { signup: Signup; onClose: () 
           <textarea className="input" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-danger" disabled={busy}>{busy ? 'Rejecting…' : 'Reject'}</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="danger" loading={busy}>Reject</Button>
         </div>
       </form>
     </Modal>

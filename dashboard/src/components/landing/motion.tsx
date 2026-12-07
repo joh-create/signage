@@ -3,6 +3,65 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 
+/** Reactive reduced-motion hook so UI adapts if the user toggles OS motion preferences. */
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(prefersReducedMotion);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const onChange = () => setReduced(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  return reduced;
+}
+
+/** True only on desktop fine-pointer devices (disables tilt, magnetic, spotlight on touch/mobile). */
+export function useDesktopPointer(): boolean {
+  const [ok, setOk] = useState(() =>
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches ?? false),
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: hover) and (pointer: fine) and (min-width: 768px)');
+    if (!mq) return;
+    const onChange = () => setOk(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  return ok;
+}
+
+/**
+ * Tracks whether `ref` is currently visible in the viewport AND the browser tab is visible.
+ * Used to pause all off-screen and hidden-tab ambient animations & timers.
+ */
+export function useVisibilityActive<T extends Element>(ref: RefObject<T>, rootMargin = '80px 0px'): boolean {
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(() => (typeof document !== 'undefined' ? !document.hidden : true));
+
+  useEffect(() => {
+    const onVis = () => setTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin, threshold: 0.01 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, rootMargin]);
+
+  return inView && tabVisible;
+}
+
 /**
  * Scroll reveal: adds `.is-in` to every `.lp-reveal` inside `root` as it enters the viewport.
  * Content is only hidden once this hook has armed the root (`data-reveal`), so without JS

@@ -5,6 +5,7 @@ import { useAction, useAsync } from '../hooks';
 import { useLookups } from '../lookups';
 import type { Role, TeamUser } from '../types';
 import { Badge } from '../components/StatusBadge';
+import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Empty, ErrorBox, Field, Loading, PageHeader } from '../components/common';
 import { Modal } from '../components/Modal';
@@ -35,9 +36,10 @@ export function TeamPage() {
   return (
     <>
       <PageHeader
-        title="Team"
+        eyebrow="WORKSPACE"
+        title={<>Team <em>members</em></>}
         subtitle="People who can log in. Managers and agents are scoped to the locations (venues) you give them."
-        actions={isAdmin && <button className="btn btn-primary" onClick={() => setEditing('new')}>Add person</button>}
+        actions={isAdmin && <Button variant="primary" onClick={() => setEditing('new')}>Add person</Button>}
       />
       <ErrorBox error={state.error} onRetry={state.reload} />
 
@@ -69,10 +71,11 @@ export function TeamPage() {
                   </td>
                   <td data-label="Last login" className="small muted nowrap">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'never'}</td>
                   <td className="row-actions">
-                    {isAdmin && u.isActive && <button className="btn btn-sm" onClick={() => setEditing(u)}>Edit</button>}
+                    {isAdmin && u.isActive && <Button size="sm" variant="secondary" onClick={() => setEditing(u)}>Edit</Button>}
                     {isAdmin && u.isActive && u.id !== user?.id && (
                       <ConfirmButton
-                        className="btn btn-sm"
+                        size="sm"
+                        variant="secondary"
                         title={`Deactivate ${u.name}?`}
                         message="They can no longer log in. Their lead history is kept."
                         confirmLabel="Deactivate"
@@ -86,7 +89,7 @@ export function TeamPage() {
                         Deactivate
                       </ConfirmButton>
                     )}
-                    {isAdmin && !u.isActive && <button className="btn btn-sm" onClick={() => setEditing(u)}>Reactivate…</button>}
+                    {isAdmin && !u.isActive && <Button size="sm" variant="secondary" onClick={() => setEditing(u)}>Reactivate…</Button>}
                   </td>
                 </tr>
               ))}
@@ -158,8 +161,8 @@ function UserModal({
       onClose={() => !busy && onClose()}
       footer={
         <>
-          <button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
-          <button className="btn btn-primary" form="user-form" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" variant="primary" form="user-form" loading={busy}>Save</Button>
         </>
       }
     >

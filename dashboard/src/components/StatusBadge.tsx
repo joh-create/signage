@@ -23,6 +23,11 @@ export function CommandStatusBadge({ status }: { status: CommandStatus }) {
   return <span className={`badge ${COMMAND_CLASS[status]}`}>{status}</span>;
 }
 
-export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: 'ok' | 'bad' | 'warn' | 'info' | 'muted' }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
+export function Badge({ children, tone = 'muted', dot = false }: { children: ReactNode; tone?: 'ok' | 'bad' | 'warn' | 'info' | 'muted'; dot?: boolean }) {
+  return (
+    <span className={`badge badge-${tone}`}>
+      {dot && <span className="dot" />}
+      {children}
+    </span>
+  );
 }

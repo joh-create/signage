@@ -4,12 +4,78 @@
  * permission-cleared quotes before launch.
  */
 
-export interface TvAd { brand: string; kicker: string; title: string; accent: string; offer: string; tone: string; ref: string }
+export interface TvAd {
+  id: 'salon' | 'cafe' | 'gym' | 'clinic';
+  brand: string;
+  kicker: string;
+  title: string;
+  accent: string;
+  offer: string;
+  cta: string;
+  qrLabel: string;
+  tone: string;
+  ref: string;
+  glowColor: string;
+  accentColor: string;
+}
 
 export const TV_ADS: TvAd[] = [
-  { brand: 'Bean & Brew Café', kicker: 'Now brewing', title: 'Morning', accent: 'flat whites', offer: '2 for ₹199 before 11am', tone: 'tv-ad-cafe', ref: 'ELB-CAFE-014' },
-  { brand: 'Studio Nine Salon', kicker: 'This weekend', title: 'Fresh cuts,', accent: 'fresh you', offer: '30% off colour · Sat & Sun', tone: 'tv-ad-salon', ref: 'ELB-SALN-007' },
-  { brand: 'IronHouse Gym', kicker: 'New members', title: 'First month', accent: 'on us', offer: 'Join by Sunday · Main street', tone: 'tv-ad-gym', ref: 'ELB-GYM-021' },
+  {
+    id: 'salon',
+    brand: 'Studio Nine Salon',
+    kicker: 'This weekend',
+    title: 'Fresh cuts,',
+    accent: 'fresh you.',
+    offer: '30% off colour · Sat & Sun',
+    cta: 'Visit us today',
+    qrLabel: 'SCAN FOR OFFER',
+    tone: 'tv-ad-salon',
+    ref: 'ELB-SALN-007',
+    glowColor: 'rgb(244 114 182 / 0.52)',
+    accentColor: '#fbcfe8',
+  },
+  {
+    id: 'cafe',
+    brand: 'Bean & Brew Café',
+    kicker: 'Now brewing',
+    title: 'Your morning,',
+    accent: 'brewed.',
+    offer: 'Buy 1 get 1 · 7 to 11am',
+    cta: 'Visit us today',
+    qrLabel: 'SCAN TO ORDER',
+    tone: 'tv-ad-cafe',
+    ref: 'ELB-CAFE-014',
+    glowColor: 'rgb(245 158 11 / 0.52)',
+    accentColor: '#fde68a',
+  },
+  {
+    id: 'gym',
+    brand: 'IronHouse Gym',
+    kicker: 'New members',
+    title: 'Stronger',
+    accent: 'every day.',
+    offer: 'First week free',
+    cta: 'Visit us today',
+    qrLabel: 'SCAN TO JOIN',
+    tone: 'tv-ad-gym',
+    ref: 'ELB-GYM-021',
+    glowColor: 'rgb(16 185 129 / 0.52)',
+    accentColor: '#a7f3d0',
+  },
+  {
+    id: 'clinic',
+    brand: 'CityCare Clinic',
+    kicker: 'Health first',
+    title: 'Care that comes',
+    accent: 'to you.',
+    offer: 'Free check-up Mondays',
+    cta: 'Visit us today',
+    qrLabel: 'SCAN TO BOOK',
+    tone: 'tv-ad-clinic',
+    ref: 'ELB-CARE-009',
+    glowColor: 'rgb(56 189 248 / 0.52)',
+    accentColor: '#bae6fd',
+  },
 ];
 
 export const TRUST_BRANDS = ['Bean & Brew', 'Studio Nine', 'IronHouse', 'CityCare Clinic', 'Green Basket', 'MedPlus Corner', 'Urban Threads', 'Spice Route'];
@@ -52,7 +118,48 @@ export const NETWORK_HEALTH = [
 ];
 
 export const FEED_SCREENS = ['Screen 3 · Main street', 'Screen 7 · City mall', 'Screen 1 · Bus stand', 'Screen 5 · Food court', 'Screen 2 · Metro gate'];
-export const FEED_ADS = ['ELB-CAFE-014', 'ELB-SALN-007', 'ELB-GYM-021', 'ELB-CAFE-011'];
+export const FEED_ADS = ['ELB-CAFE-014', 'ELB-SALN-007', 'ELB-GYM-021', 'ELB-CARE-009'];
+
+export type FeedEventKind = 'PLAY' | 'APPROVED' | 'ONLINE';
+
+export interface LiveFeedTemplate {
+  kind: FeedEventKind;
+  screen: string;
+  ad: string;
+  location: string;
+}
+
+export const LIVE_FEED_POOL: LiveFeedTemplate[] = [
+  { kind: 'PLAY', screen: 'Screen 3', ad: 'ELB-CAFE-014', location: 'Main Street' },
+  { kind: 'APPROVED', screen: 'Screen 7', ad: 'ELB-SALN-007', location: 'City Mall' },
+  { kind: 'PLAY', screen: 'Screen 1', ad: 'ELB-GYM-021', location: 'Bus Stand' },
+  { kind: 'ONLINE', screen: 'Screen 5', ad: 'ELB-CARE-009', location: 'Food Court' },
+  { kind: 'PLAY', screen: 'Screen 2', ad: 'ELB-CAFE-014', location: 'Metro Gate' },
+  { kind: 'APPROVED', screen: 'Screen 4', ad: 'ELB-GYM-021', location: 'Market Square' },
+  { kind: 'PLAY', screen: 'Screen 8', ad: 'ELB-SALN-007', location: 'Clinic Road' },
+  { kind: 'ONLINE', screen: 'Screen 6', ad: 'ELB-CAFE-014', location: 'Tech Park' },
+];
+
+export const HOURLY_PLAYS: number[] = [
+  14, 10, 8, 6, 9, 18, 42, 86, 148, 210, 265, 294,
+  328, 312, 278, 290, 344, 412, 468, 492, 438, 316, 168, 54,
+];
+
+export const INDIA_CITIES = [
+  { id: 'delhi', name: 'Delhi', x: 102, y: 54, screens: 28 },
+  { id: 'mumbai', name: 'Mumbai', x: 64, y: 126, screens: 34 },
+  { id: 'hyderabad', name: 'Hyderabad', x: 112, y: 138, screens: 26 },
+  { id: 'bengaluru', name: 'Bengaluru', x: 96, y: 174, screens: 22 },
+  { id: 'chennai', name: 'Chennai', x: 128, y: 174, screens: 16 },
+];
+
+export const INDIA_ARCS: [string, string][] = [
+  ['delhi', 'mumbai'],
+  ['delhi', 'hyderabad'],
+  ['mumbai', 'hyderabad'],
+  ['hyderabad', 'bengaluru'],
+  ['bengaluru', 'chennai'],
+];
 
 /** Proof-of-play bars in the bento card. */
 export const BENTO_BARS: Record<'7D' | '30D', { label: string; value: number }[]> = {

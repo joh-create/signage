@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api, errorMessage } from '../api';
 import { useAsync } from '../hooks';
 import type { ReportGroupBy, ReportQuery, ReportResult } from '../types';
+import { Button } from '../components/Button';
 import { Card, ErrorBox, Field, Loading, Stat, ChartTooltip, chartAxis, chartCursor } from '../components/common';
 import { IdSelect } from '../components/Selects';
 import { useToast } from '../components/Toast';
@@ -72,11 +73,11 @@ export function ClientAnalyticsPage() {
     <>
       <ClientHeader
         me={me.data}
-        title="Analytics"
+        title={<>Campaign <em>analytics</em></>}
         actions={
           <div className="dropdown-row">
-            <button className="btn" onClick={() => exportCsv()} disabled={!valid}><Download size={15} aria-hidden /> CSV (every play)</button>
-            <button className="btn" onClick={() => exportCsv('day')} disabled={!valid}><Download size={15} aria-hidden /> By day</button>
+            <Button variant="secondary" onClick={() => exportCsv()} disabled={!valid}><Download size={15} aria-hidden /> CSV (every play)</Button>
+            <Button variant="secondary" onClick={() => exportCsv('day')} disabled={!valid}><Download size={15} aria-hidden /> By day</Button>
           </div>
         }
       />
@@ -99,7 +100,7 @@ export function ClientAnalyticsPage() {
       <ErrorBox error={byDay.error ?? byAd.error ?? byDevice.error ?? byVenue.error}
         onRetry={() => { void byDay.reload(); void byAd.reload(); void byDevice.reload(); void byVenue.reload(); }} />
 
-      <div className="stats-grid">
+      <div className="stats-grid stats-grid-4">
         <Stat icon={Play} label="Total plays" value={totals ? totals.plays.toLocaleString() : '—'} />
         <Stat icon={Timer} label="Total airtime" value={totals ? formatDuration(totals.durationMs) : '—'} />
         <Stat icon={Monitor} label="Screens" value={byDevice.data ? byDevice.data.rows.length : '—'} />

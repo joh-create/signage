@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import type { SubmissionDetail, SubmissionStatus, TeamUser } from '../types';
 import { Badge } from '../components/StatusBadge';
+import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Empty, ErrorBox, Field, Loading, PageHeader } from '../components/common';
 import { Modal } from '../components/Modal';
@@ -48,7 +49,8 @@ export function LeadsPage() {
   return (
     <>
       <PageHeader
-        title="Leads"
+        eyebrow="ADVERTISING"
+        title={<>Incoming <em>leads</em></>}
         subtitle="Businesses that scanned a screen's QR code and sent a trial ad. Approve to play it once on that screen."
       />
 
@@ -173,7 +175,8 @@ function LeadModal({
           <>
             <ConfirmButton
               danger
-              className="btn btn-danger push-left"
+              variant="danger"
+              className="push-left"
               title="Reject this lead?"
               message="The uploaded ad is deleted and the lead is marked rejected. The business is not charged or notified."
               confirmLabel="Reject"
@@ -187,7 +190,7 @@ function LeadModal({
               Reject
             </ConfirmButton>
             <ConfirmButton
-              className="btn btn-primary"
+              variant="primary"
               title="Approve and play once?"
               message={`The ad plays one time on ${s?.deviceName || 'the screen'}, then stops automatically.`}
               confirmLabel="Approve & schedule"
@@ -202,7 +205,7 @@ function LeadModal({
             </ConfirmButton>
           </>
         ) : (
-          <button className="btn" onClick={onClose}>Close</button>
+          <Button variant="secondary" onClick={onClose}>Close</Button>
         )
       }
     >
@@ -277,7 +280,7 @@ function LeadModal({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
-                <button className="btn btn-sm" disabled={busy || !note.trim()} onClick={() => void addNote()}>Add note</button>
+                <Button size="sm" variant="secondary" loading={busy} disabled={!note.trim()} onClick={() => void addNote()}>Add note</Button>
               </div>
             )}
           </div>

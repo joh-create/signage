@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import type { Advertiser } from '../types';
+import { Button } from '../components/Button';
 import { Empty, ErrorBox, Field, Loading, PageHeader } from '../components/common';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -31,9 +32,10 @@ export function AdvertisersPage() {
   return (
     <>
       <PageHeader
-        title="Advertisers"
+        eyebrow="ADVERTISING"
+        title={<>Active <em>advertisers</em></>}
         subtitle="Pick an advertiser to add and manage their ads."
-        actions={canEdit && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> New advertiser</button>}
+        actions={canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> New advertiser</Button>}
       />
       <ErrorBox error={advertisers.error} onRetry={advertisers.reload} />
       {advertisers.loading && !advertisers.data ? (
@@ -108,8 +110,8 @@ export function AdvertiserModal({ advertiser, onClose, onSaved }: { advertiser?:
           </span>
         </Field>
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>Save</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>Save</Button>
         </div>
       </form>
     </Modal>

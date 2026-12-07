@@ -7,6 +7,7 @@ import { api, errorMessage } from '../api';
 import { useAsync } from '../hooks';
 import { useLookups } from '../lookups';
 import type { ReportGroupBy, ReportQuery, ReportResult } from '../types';
+import { Button } from '../components/Button';
 import { Card, ErrorBox, Field, Loading, PageHeader, Stat, ChartTooltip, chartAxis, chartCursor } from '../components/common';
 import { IdSelect } from '../components/Selects';
 import { useToast } from '../components/Toast';
@@ -79,14 +80,15 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader
-        title="Proof of play"
+        eyebrow="NETWORK"
+        title={<>Proof of <em>play</em></>}
         subtitle="Dates are in UTC and inclusive."
         actions={
           <div className="dropdown-row">
-            <button className="btn" onClick={() => exportCsv()} disabled={!valid}><Download size={15} aria-hidden /> CSV (all plays)</button>
-            <button className="btn" onClick={() => exportCsv('day')} disabled={!valid}><Download size={15} aria-hidden /> By day</button>
-            <button className="btn" onClick={() => exportCsv('ad')} disabled={!valid}><Download size={15} aria-hidden /> By ad</button>
-            <button className="btn" onClick={() => exportCsv('device')} disabled={!valid}><Download size={15} aria-hidden /> By screen</button>
+            <Button variant="secondary" onClick={() => exportCsv()} disabled={!valid}><Download size={15} aria-hidden /> CSV (all plays)</Button>
+            <Button variant="secondary" onClick={() => exportCsv('day')} disabled={!valid}><Download size={15} aria-hidden /> By day</Button>
+            <Button variant="secondary" onClick={() => exportCsv('ad')} disabled={!valid}><Download size={15} aria-hidden /> By ad</Button>
+            <Button variant="secondary" onClick={() => exportCsv('device')} disabled={!valid}><Download size={15} aria-hidden /> By screen</Button>
           </div>
         }
       />
@@ -114,7 +116,7 @@ export function ReportsPage() {
 
       <ErrorBox error={byDay.error ?? byAd.error ?? byDevice.error} onRetry={() => { void byDay.reload(); void byAd.reload(); void byDevice.reload(); }} />
 
-      <div className="stats-grid">
+      <div className="stats-grid stats-grid-4">
         <Stat icon={Play} label="Total plays" value={totals ? totals.plays.toLocaleString() : '—'} />
         <Stat icon={Timer} label="Total airtime" value={totals ? formatDuration(totals.durationMs) : '—'} />
         <Stat icon={Film} label="Ads played" value={byAd.data ? byAd.data.rows.length : '—'} />

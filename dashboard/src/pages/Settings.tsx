@@ -4,6 +4,7 @@ import { api, uploadToUrl } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import type { AppRelease, Group, PlayerSettingsUpdate, Venue } from '../types';
+import { Button } from '../components/Button';
 import { Card, Empty, ErrorBox, Field, Loading, PageHeader } from '../components/common';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Modal } from '../components/Modal';
@@ -19,7 +20,11 @@ export function SettingsPage() {
   const { canEdit } = useAuth();
   return (
     <>
-      <PageHeader title="Settings" subtitle="Player controls, venues, screen groups and player app releases." />
+      <PageHeader
+        eyebrow="WORKSPACE"
+        title={<>Network <em>settings</em></>}
+        subtitle="Player controls, venues, screen groups and player app releases."
+      />
       <PlayerCard canEdit={canEdit} />
       <VenuesCard canEdit={canEdit} />
       <GroupsCard canEdit={canEdit} />
@@ -79,7 +84,7 @@ function PlayerCard({ canEdit }: { canEdit: boolean }) {
             <form className="form-row" onSubmit={savePin}>
               <input className="input" type="password" inputMode="numeric" autoComplete="new-password" placeholder="New PIN (4–8 digits)"
                 pattern="\d{4,8}" required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} />
-              <button className="btn btn-primary" disabled={busy}>{s.exitPinSet ? 'Change PIN' : 'Set PIN'}</button>
+              <Button type="submit" variant="primary" loading={busy}>{s.exitPinSet ? 'Change PIN' : 'Set PIN'}</Button>
               {s.exitPinSet && (
                 <ConfirmButton title="Remove the exit PIN?" message="Screens fall back to their local PIN (default 1234)." danger confirmLabel="Remove"
                   onConfirm={() => save({ exitPin: null }, 'Exit PIN removed')}>
@@ -123,8 +128,8 @@ function PlayerCard({ canEdit }: { canEdit: boolean }) {
               </div>
               {canEdit && timings && (
                 <div className="form-actions">
-                  <button type="button" className="btn" onClick={() => setTimings(null)}>Cancel</button>
-                  <button className="btn btn-primary" disabled={busy}>Save timings</button>
+                  <Button variant="secondary" onClick={() => setTimings(null)}>Cancel</Button>
+                  <Button type="submit" variant="primary" loading={busy}>Save timings</Button>
                 </div>
               )}
             </form>
@@ -144,7 +149,7 @@ function VenuesCard({ canEdit }: { canEdit: boolean }) {
   const items = data?.items ?? [];
 
   return (
-    <Card title="Venues" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Venue</button>}>
+    <Card title="Venues" actions={canEdit && <Button size="sm" variant="primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Venue</Button>}>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No venues yet.</Empty> : (
         <div className="table-wrap">
@@ -160,8 +165,8 @@ function VenuesCard({ canEdit }: { canEdit: boolean }) {
                   <td className="row-actions">
                     {canEdit && (
                       <>
-                        <button className="btn btn-sm" onClick={() => setEditing(v)}>Edit</button>
-                        <ConfirmButton className="btn btn-sm" danger title={`Delete ${v.name}?`} confirmLabel="Delete"
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(v)}>Edit</Button>
+                        <ConfirmButton size="sm" variant="secondary" danger title={`Delete ${v.name}?`} confirmLabel="Delete"
                           message="Venues with screens attached cannot be deleted."
                           onConfirm={async () => { await api.deleteVenue(v.id); toast('Venue deleted'); await reload(); }}>
                           Delete
@@ -211,8 +216,8 @@ function VenueModal({ venue, onClose, onSaved }: { venue: Venue | null; onClose:
           </select>
         </Field>
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>Save</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>Save</Button>
         </div>
       </form>
     </Modal>
@@ -228,7 +233,7 @@ function GroupsCard({ canEdit }: { canEdit: boolean }) {
   const items = data?.items ?? [];
 
   return (
-    <Card title="Screen groups" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Group</button>}>
+    <Card title="Screen groups" actions={canEdit && <Button size="sm" variant="primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Group</Button>}>
       <p className="muted small">Group screens (e.g. “Gyms – North”) so you can target ads at the whole group.</p>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No groups yet.</Empty> : (
@@ -243,8 +248,8 @@ function GroupsCard({ canEdit }: { canEdit: boolean }) {
                   <td className="row-actions">
                     {canEdit && (
                       <>
-                        <button className="btn btn-sm" onClick={() => setEditing(g)}>Edit</button>
-                        <ConfirmButton className="btn btn-sm" danger title={`Delete ${g.name}?`} confirmLabel="Delete"
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(g)}>Edit</Button>
+                        <ConfirmButton size="sm" variant="secondary" danger title={`Delete ${g.name}?`} confirmLabel="Delete"
                           message="Screens in this group will have no group."
                           onConfirm={async () => { await api.deleteGroup(g.id); toast('Group deleted'); await reload(); }}>
                           Delete
@@ -283,8 +288,8 @@ function GroupModal({ group, onClose, onSaved }: { group: Group | null; onClose:
         {error && <div className="alert alert-error">{error}</div>}
         <Field label="Name"><input className="input" required value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>Save</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>Save</Button>
         </div>
       </form>
     </Modal>
@@ -300,7 +305,7 @@ function ReleasesCard({ canEdit }: { canEdit: boolean }) {
   const items = [...(data?.items ?? [])].sort((a, b) => b.versionCode - a.versionCode);
 
   return (
-    <Card title="Player app releases" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setUploading(true)}><Upload size={15} aria-hidden /> Upload APK</button>}>
+    <Card title="Player app releases" actions={canEdit && <Button size="sm" variant="primary" onClick={() => setUploading(true)}><Upload size={15} aria-hidden /> Upload APK</Button>}>
       <p className="muted small">Upload an APK signed with the same key and a higher versionCode, then push it to screens — or turn on Auto-update above. Installs are silent on device-owner screens.</p>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No releases uploaded.</Empty> : (
@@ -317,7 +322,7 @@ function ReleasesCard({ canEdit }: { canEdit: boolean }) {
                   <td data-label="Uploaded">{timeAgo(r.createdAt)}</td>
                   <td data-label="Notes" className="small">{r.notes ?? ''}</td>
                   <td className="row-actions">
-                    {canEdit && r.status === 'ready' && <button className="btn btn-sm" onClick={() => setPushing(r)}>Push to screens</button>}
+                    {canEdit && r.status === 'ready' && <Button size="sm" variant="secondary" onClick={() => setPushing(r)}>Push to screens</Button>}
                   </td>
                 </tr>
               ))}
@@ -373,8 +378,8 @@ function UploadReleaseModal({ onClose, onDone }: { onClose: () => void; onDone: 
         <Field label="Release notes"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         {busy && <div className="progress"><div className="progress-bar" style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
         <div className="form-actions">
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>{busy ? `Uploading ${Math.round(progress * 100)}%` : 'Upload'}</button>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>Upload</Button>
         </div>
       </form>
     </Modal>
@@ -403,8 +408,8 @@ function PushReleaseModal({ release, onClose }: { release: AppRelease; onClose: 
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy || !selected.length} onClick={submit}>Update {selected.length} screen(s)</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={busy} disabled={!selected.length} onClick={submit}>Update {selected.length} screen(s)</Button>
         </>
       }
     >
