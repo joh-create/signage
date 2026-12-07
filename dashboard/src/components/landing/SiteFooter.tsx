@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUp, Check, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, Check, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 import { BRAND } from '../common';
 import { SiteLogo } from './SiteNav';
 import { CONTACT, LEGAL, NAV_LINKS, SOCIAL } from './site';
@@ -11,12 +11,6 @@ export function SiteFooter() {
   const [state, setState] = useState<'idle' | 'error' | 'done'>('idle');
   const emailId = useId();
   const errId = useId();
-
-  const toTop = () => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-    document.getElementById('top')?.focus({ preventScroll: true });
-  };
 
   // TODO(content): no newsletter endpoint exists yet; this only validates and confirms locally.
   const subscribe = (e: FormEvent) => {
@@ -98,9 +92,6 @@ export function SiteFooter() {
             <li><a href={SOCIAL.linkedin} className="lp-icon-btn" aria-label={`${BRAND} on LinkedIn`}><Linkedin size={18} aria-hidden /></a></li>
             <li><a href={SOCIAL.facebook} className="lp-icon-btn" aria-label={`${BRAND} on Facebook`}><Facebook size={18} aria-hidden /></a></li>
           </ul>
-          <button type="button" className="lp-btn lp-btn-ghost lp-btn-sm ft-top" onClick={toTop}>
-            <ArrowUp size={16} aria-hidden /> Back to top
-          </button>
         </div>
       </div>
     </footer>
