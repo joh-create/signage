@@ -1,156 +1,186 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, BadgeCheck, MapPin, Monitor, PlayCircle, Radio } from 'lucide-react';
 import { API_URL } from '../api';
+import { BRAND, BRAND_TAGLINE } from '../components/common';
+import { SiteNav } from '../components/landing/SiteNav';
+import { SiteFooter } from '../components/landing/SiteFooter';
+import { HeroTv } from '../components/landing/HeroTv';
+import { TrustStats, type StatItem } from '../components/landing/TrustStats';
+import { HowItWorks } from '../components/landing/HowItWorks';
+import { Bento } from '../components/landing/Bento';
+import { Pricing } from '../components/landing/Pricing';
+import { Testimonials } from '../components/landing/Testimonials';
+import { SectionHead } from '../components/landing/SectionHead';
+import { Faq, type FaqItem } from '../components/landing/Faq';
+import { useReveal, useSpotlight } from '../components/landing/motion';
+import { AVATAR_STACK } from '../components/landing/data';
+import { STAT_FALLBACKS } from '../components/landing/site';
+import { MAX_UPLOAD_BYTES } from '../media';
+import '../design-tokens.css';
+import '../landing.css';
 
-/** Brand shown on the public site. Change here to rename. */
-const BRAND = 'ELB';
-const BRAND_TAGLINE = 'Digital screen advertising';
+/** Heavy, below-the-fold chart code is split into its own chunk. */
+const LiveDashboard = lazy(() => import('../components/landing/LiveDashboard'));
 
 interface Stats { screens: number; locations: number; cities: number }
 
-const STEPS = [
-  { n: '1', title: 'Register & upload', text: 'Create your account. Once approved, upload a photo or video and choose the screens and dates you want.' },
-  { n: '2', title: 'We review it', text: 'Our team checks every ad before it goes live, so it looks right on the big screen.' },
-  { n: '3', title: 'It plays, you track it', text: 'Your ad runs on screen and every play is logged. See plays by day, screen and location.' },
+const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
+const FAQS: FaqItem[] = [
+  { q: 'How long does approval take?', a: 'Our team reviews new ads during working hours, and most are checked within one working day. You can follow the status of every ad in your portal, from upload to live.' },
+  { q: 'Which ad formats can I upload?', a: `Videos in MP4 and images in JPG, PNG or WebP, up to ${maxMb} MB per file. Landscape 16:9 at 1920×1080 looks best on our screens.` },
+  { q: 'How is each play tracked?', a: 'The screen itself records a log entry every time your ad plays. Those logs feed your portal, so you see real plays by day, screen and ad, and can download them as a proof-of-play report.' },
+  { q: 'Can I change my dates or screens later?', a: 'Yes. You can update the screens, dates and hours for an ad from your portal. Changes to a live ad are reviewed by our team before they take effect.' },
+  { q: 'How much does it cost?', a: 'Pricing depends on how many screens you choose, how long your campaign runs and the hours you want. Register or contact us and we send you a clear quote with no hidden fees.' },
+  { q: 'What support do I get?', a: 'Every advertiser can reach our team by email or phone. We help with creative sizing, scheduling and reports, so you never have to work it out alone.' },
 ];
 
-const FEATURES = [
-  { icon: '▭', title: 'Screens where people are', text: 'Your brand on TVs in real, busy locations, in front of customers who are ready to buy.' },
-  { icon: '✓', title: 'Approved before it airs', text: 'Every ad is reviewed by our team. You can follow its status from upload to live.' },
-  { icon: '▤', title: 'Proof of play', text: 'Every play is recorded by the screen. Download reports any time, by day, ad or screen.' },
-  { icon: '#', title: 'A reference for every ad', text: 'Each ad gets its own reference code, so campaigns, creatives and invoices always match.' },
-];
-
-const SLIDES = [
-  { kicker: 'Grand opening', title: 'Flat 30% off', tone: 'slide-a' },
-  { kicker: 'Now serving', title: 'Fresh every day', tone: 'slide-b' },
-  { kicker: 'This weekend', title: 'Festive sale', tone: 'slide-c' },
-];
-
-/** Public home page; the "Client login" button leads to the sign-in page. */
+/** Public home page; "Client login" leads to the sign-in page. */
 export function LandingPage() {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [slide, setSlide] = useState(0);
+
+  useReveal(rootRef);
+  useSpotlight(rootRef);
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = `${BRAND} · ${BRAND_TAGLINE}`;
+    document.title = `${BRAND} · ${BRAND_TAGLINE}: ads on real screens, proof of every play`;
+    document.documentElement.classList.add('lp-smooth');
     fetch(`${API_URL}/public/stats`).then((r) => (r.ok ? r.json() : null)).then(setStats).catch(() => {});
-    const t = setInterval(() => setSlide((s) => (s + 1) % SLIDES.length), 3200);
     return () => {
-      clearInterval(t);
       document.title = prevTitle;
+      document.documentElement.classList.remove('lp-smooth');
     };
   }, []);
 
-  const statItems = stats
-    ? [
-        { value: stats.screens, label: stats.screens === 1 ? 'screen' : 'screens' },
-        { value: stats.locations, label: stats.locations === 1 ? 'location' : 'locations' },
-        { value: stats.cities, label: stats.cities === 1 ? 'city' : 'cities' },
-      ].filter((s) => s.value > 0)
-    : [];
+  // Real network numbers where the API has them; placeholders otherwise (see site.ts).
+  const statItems: StatItem[] = [
+    { icon: Monitor, value: stats?.screens || STAT_FALLBACKS.screens, suffix: '+', label: 'Screens live', trend: [], live: true },
+    { icon: Radio, value: STAT_FALLBACKS.plays, suffix: '+', label: 'Plays logged', trend: [3, 4, 4, 6, 5, 7, 8, 9] },
+    { icon: MapPin, value: stats?.locations || STAT_FALLBACKS.locations, suffix: '+', label: 'Locations', trend: [2, 3, 3, 4, 5, 5, 6, 7] },
+    { icon: BadgeCheck, value: STAT_FALLBACKS.approved, suffix: '+', label: 'Ads approved', trend: [4, 3, 5, 6, 6, 7, 9, 10] },
+  ];
 
   return (
-    <div className="landing">
-      <header className="landing-nav">
-        <div className="landing-wrap landing-nav-inner">
-          <a href="#top" className="landing-brand">
-            <span className="landing-logo" aria-hidden>{BRAND}</span>
-            <span className="landing-brand-text">{BRAND_TAGLINE}</span>
-          </a>
-          <div className="landing-nav-actions">
-            <Link to="/register" className="btn landing-btn-ghost">Register</Link>
-            <Link to="/login" className="btn btn-primary">Client login</Link>
-          </div>
-        </div>
-      </header>
+    <div className="lp" ref={rootRef}>
+      <a href="#main" className="lp-skip">Skip to content</a>
+      <SiteNav />
 
-      <section className="landing-hero" id="top">
-        <div className="landing-wrap landing-hero-inner">
-          <div className="landing-hero-copy">
-            <span className="landing-eyebrow">{BRAND_TAGLINE}</span>
-            <h1>Put your brand on the screens your customers see.</h1>
-            <p className="landing-lead">
-              Upload your ad, we approve it, and it plays on our screens. Track every play from your own advertiser portal.
-            </p>
-            <div className="landing-cta">
-              <Link to="/register" className="btn btn-primary btn-lg">Start advertising</Link>
-              <a href="#how" className="btn btn-lg landing-btn-ghost">How it works</a>
-            </div>
-            {statItems.length > 0 && (
-              <div className="landing-stats">
-                {statItems.map((s) => (
-                  <div key={s.label}>
-                    <strong>{s.value.toLocaleString()}</strong>
-                    <span>{s.label}</span>
-                  </div>
-                ))}
+      <main id="main" tabIndex={-1}>
+        {/* ================= Hero (dark mesh) ================= */}
+        <section className="lp-hero elb-dark" id="top" tabIndex={-1} aria-labelledby="hero-title">
+          <div className="lp-hero-bg" aria-hidden><span className="lp-hero-grid" /></div>
+          <div className="lp-container lp-hero-inner">
+            <div className="lp-hero-copy">
+              <p className="lp-chip-label"><span className="lp-live-dot" aria-hidden /> On air <span aria-hidden>·</span> {BRAND_TAGLINE}</p>
+              <h1 id="hero-title" className="lp-display">
+                Put your brand on the screens your customers <em>see.</em>
+              </h1>
+              <p className="lp-lead lp-hero-lead">
+                Upload a photo or video, we approve it, and it plays on TV screens in busy places. Track every single play from your own portal.
+              </p>
+              <div className="lp-cta-row">
+                <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg lp-btn-glow lp-btn-arrow">
+                  Start advertising <ArrowRight size={18} aria-hidden />
+                </Link>
+                <a href="#how" className="lp-btn lp-btn-ghost lp-btn-lg">
+                  <PlayCircle size={18} aria-hidden /> How it works
+                </a>
               </div>
-            )}
-          </div>
-
-          <div className="landing-tv" aria-hidden>
-            <div className="landing-tv-screen">
-              {SLIDES.map((s, i) => (
-                <div key={s.title} className={`landing-slide ${s.tone} ${i === slide ? 'active' : ''}`}>
-                  <span>{s.kicker}</span>
-                  <strong>{s.title}</strong>
+              <div className="lp-hero-proof">
+                <p className="lp-mono">No agencies · No paperwork · Every play logged</p>
+                <div className="lp-avatars">
+                  <span className="lp-avatar-stack" aria-hidden>
+                    {AVATAR_STACK.map((a, i) => <span key={a} className={`lp-av lp-av-${i}`}>{a}</span>)}
+                  </span>
+                  <span>Trusted by <b>40+</b> local brands</span>
                 </div>
-              ))}
-              <div className="landing-tv-badge">● Live</div>
-            </div>
-            <div className="landing-tv-stand" />
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section" id="how">
-        <div className="landing-wrap">
-          <h2>How it works</h2>
-          <div className="landing-steps">
-            {STEPS.map((s) => (
-              <div key={s.n} className="landing-step">
-                <span className="landing-step-n">{s.n}</span>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section landing-section-alt">
-        <div className="landing-wrap">
-          <h2>Why advertise with us</h2>
-          <div className="landing-features">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="landing-feature">
-                <span className="landing-feature-icon" aria-hidden>{f.icon}</span>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section">
-        <div className="landing-wrap">
-          <div className="landing-band">
-            <div>
-              <h2>Ready to advertise?</h2>
-              <p>Register in a minute. We approve your account, then you can upload ads and track every play.</p>
-              <p className="landing-band-note">Already have an account? <Link to="/login">Sign in</Link></p>
             </div>
-            <Link to="/register" className="btn btn-lg landing-btn-light">Register now</Link>
+            <div className="lp-hero-visual">
+              <HeroTv />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <footer className="landing-footer">
-        <div className="landing-wrap">© {new Date().getFullYear()} {BRAND} · {BRAND_TAGLINE}</div>
-      </footer>
+        {/* ================= Trust marquee + stats (deep ink) ================= */}
+        <TrustStats stats={statItems} />
+
+        {/* ================= How it works (paper) ================= */}
+        <HowItWorks />
+
+        {/* ================= Why ELB bento (lavender tint) ================= */}
+        <Bento />
+
+        {/* ================= Live dashboard (dark) ================= */}
+        <section className="lp-section lp-dash elb-dark" id="dashboard" aria-labelledby="dash-title">
+          <div className="lp-dash-glow" aria-hidden />
+          <div className="lp-container">
+            <SectionHead
+              id="dash-title"
+              eyebrow="Advertiser portal"
+              title={<>See every play, <em>as it happens.</em></>}
+              intro="Your ads, schedules and results live in one place. No calls or emails needed to see how your campaign is doing."
+            />
+            <Suspense fallback={<div className="dash-skeleton" aria-hidden />}>
+              <LiveDashboard />
+            </Suspense>
+          </div>
+        </section>
+
+        {/* ================= Pricing (paper) ================= */}
+        <Pricing />
+
+        {/* ================= Testimonials (gradient) ================= */}
+        <Testimonials />
+
+        {/* ================= FAQ (white, two columns) ================= */}
+        <section className="lp-section lp-faq-sec" id="faq" aria-labelledby="faq-title">
+          <div className="lp-container lp-faq-wrap">
+            <SectionHead
+              id="faq-title"
+              eyebrow="FAQ"
+              align="left"
+              title={<>Questions, <em>answered</em></>}
+              intro="Everything advertisers ask us before their first campaign."
+            >
+              <div className="lp-help-card">
+                <b>Still have questions?</b>
+                <p>Our team answers within one working day, by email or phone.</p>
+                <a className="lp-btn lp-btn-ghost lp-btn-sm lp-btn-arrow" href="#contact">Contact us <ArrowRight size={16} aria-hidden /></a>
+              </div>
+            </SectionHead>
+            <div className="lp-reveal"><Faq items={FAQS} /></div>
+          </div>
+        </section>
+
+        {/* ================= Final CTA (bright violet floating banner on off-white) ================= */}
+        <section className="lp-final" id="get-started" aria-labelledby="cta-title">
+          <div className="lp-final-card elb-dark">
+            <div className="lp-final-bg" aria-hidden />
+            <div className="lp-final-inner">
+              <div className="lp-final-copy lp-reveal">
+                <p className="lp-eyebrow">Get started</p>
+                <h2 id="cta-title" className="lp-display-cta">Ready to go <em>on air</em>?</h2>
+                <p className="lp-lead">Register in a minute. We approve your account, then you can upload ads and track every play.</p>
+                <div className="lp-final-actions">
+                  <Link to="/register" className="lp-btn lp-btn-white lp-btn-lg lp-btn-arrow">
+                    Start advertising <ArrowRight size={18} aria-hidden />
+                  </Link>
+                  <p className="lp-final-sign">Already advertising? <Link to="/login">Sign in</Link></p>
+                </div>
+              </div>
+              <div className="lp-final-tv" aria-hidden>
+                <div className="lp-final-screen"><span className="lp-live-dot" /><b>ON AIR</b><i /></div>
+                <span className="lp-final-stand" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
     </div>
   );
 }

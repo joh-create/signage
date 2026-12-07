@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
+import { DatePicker } from '../components/DatePicker';
+import { Download, Film, Monitor, Play, Timer } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, errorMessage } from '../api';
 import { useAsync } from '../hooks';
 import { useLookups } from '../lookups';
 import type { ReportGroupBy, ReportQuery, ReportResult } from '../types';
-import { Card, ErrorBox, Field, Loading, PageHeader, Stat } from '../components/common';
+import { Card, ErrorBox, Field, Loading, PageHeader, Stat, ChartTooltip, chartAxis, chartCursor } from '../components/common';
 import { IdSelect } from '../components/Selects';
 import { useToast } from '../components/Toast';
 import { daysAgo, downloadBlob, formatDuration, isoDate } from '../utils';
@@ -81,18 +83,18 @@ export function ReportsPage() {
         subtitle="Dates are in UTC and inclusive."
         actions={
           <div className="dropdown-row">
-            <button className="btn" onClick={() => exportCsv()} disabled={!valid}>⬇ CSV (all plays)</button>
-            <button className="btn" onClick={() => exportCsv('day')} disabled={!valid}>⬇ By day</button>
-            <button className="btn" onClick={() => exportCsv('ad')} disabled={!valid}>⬇ By ad</button>
-            <button className="btn" onClick={() => exportCsv('device')} disabled={!valid}>⬇ By screen</button>
+            <button className="btn" onClick={() => exportCsv()} disabled={!valid}><Download size={15} aria-hidden /> CSV (all plays)</button>
+            <button className="btn" onClick={() => exportCsv('day')} disabled={!valid}><Download size={15} aria-hidden /> By day</button>
+            <button className="btn" onClick={() => exportCsv('ad')} disabled={!valid}><Download size={15} aria-hidden /> By ad</button>
+            <button className="btn" onClick={() => exportCsv('device')} disabled={!valid}><Download size={15} aria-hidden /> By screen</button>
           </div>
         }
       />
 
       <Card>
         <div className="filters-grid">
-          <Field label="From"><input className="input" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label="To"><input className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label="From"><DatePicker required value={from} max={to} onChange={setFrom} /></Field>
+          <Field label="To"><DatePicker required value={to} min={from} onChange={setTo} /></Field>
           <Field label="Screen"><IdSelect options={deviceOptions} value={deviceId} onChange={setDeviceId} emptyLabel="All screens" /></Field>
           <Field label="Venue"><IdSelect options={lookups.venues} value={venueId} onChange={setVenueId} emptyLabel="All venues" /></Field>
           <Field label="Advertiser">
@@ -113,10 +115,10 @@ export function ReportsPage() {
       <ErrorBox error={byDay.error ?? byAd.error ?? byDevice.error} onRetry={() => { void byDay.reload(); void byAd.reload(); void byDevice.reload(); }} />
 
       <div className="stats-grid">
-        <Stat label="Total plays" value={totals ? totals.plays.toLocaleString() : '—'} />
-        <Stat label="Total airtime" value={totals ? formatDuration(totals.durationMs) : '—'} />
-        <Stat label="Ads played" value={byAd.data ? byAd.data.rows.length : '—'} />
-        <Stat label="Screens reporting" value={byDevice.data ? byDevice.data.rows.length : '—'} />
+        <Stat icon={Play} label="Total plays" value={totals ? totals.plays.toLocaleString() : '—'} />
+        <Stat icon={Timer} label="Total airtime" value={totals ? formatDuration(totals.durationMs) : '—'} />
+        <Stat icon={Film} label="Ads played" value={byAd.data ? byAd.data.rows.length : '—'} />
+        <Stat icon={Monitor} label="Screens reporting" value={byDevice.data ? byDevice.data.rows.length : '—'} />
       </div>
 
       <Card title="Plays per day">
@@ -124,10 +126,10 @@ export function ReportsPage() {
           <div className="chart">
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="date" fontSize={11} />
-                <YAxis fontSize={11} width={50} allowDecimals={false} />
-                <Tooltip />
+                <CartesianGrid stroke="var(--slate-150)" vertical={false} />
+                <XAxis dataKey="date" {...chartAxis} />
+                <YAxis {...chartAxis} width={50} allowDecimals={false} />
+                <Tooltip content={<ChartTooltip />} cursor={chartCursor} />
                 <Bar dataKey="plays" name="Plays" fill="var(--primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

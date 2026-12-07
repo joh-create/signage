@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -69,7 +70,7 @@ export function ScreensPage() {
       <PageHeader
         title="Screens"
         subtitle="Live status refreshes every 15 seconds."
-        actions={canEdit && <button className="btn btn-primary" onClick={() => setPairOpen(true)}>+ Pair screen</button>}
+        actions={canEdit && <button className="btn btn-primary" onClick={() => setPairOpen(true)}><Plus size={16} aria-hidden /> Pair screen</button>}
       />
 
       <div className="toolbar">

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DatePicker } from './DatePicker';
+import { Minus, Plus, UploadCloud } from 'lucide-react';
 import { api, errorMessage, uploadToUrl } from '../api';
 import { useAsync } from '../hooks';
 import { ACCEPTED_TYPES, probeMedia, titleFromFilename, validateFile } from '../media';
@@ -143,7 +145,7 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
           </div>
         ) : (
           <button type="button" className="drop-zone" onClick={() => fileInput.current?.click()}>
-            <span className="drop-icon">＋</span>
+            <span className="drop-icon" aria-hidden><UploadCloud size={22} /></span>
             Choose a photo or video
             <span className="muted small">MP4, JPG, PNG or WebP · up to 500 MB</span>
           </button>
@@ -212,10 +214,10 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
             <>
               <div className="form-row">
                 <Field label="From date" hint="Optional">
-                  <input className="input" type="date" value={run.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value || null })} />
+                  <DatePicker value={run.startDate ?? ''} max={run.endDate ?? undefined} placeholder="Any start" onChange={(v) => set({ startDate: v || null })} />
                 </Field>
                 <Field label="To date" hint="Optional">
-                  <input className="input" type="date" value={run.endDate ?? ''} onChange={(e) => set({ endDate: e.target.value || null })} />
+                  <DatePicker value={run.endDate ?? ''} min={run.startDate ?? undefined} placeholder="No end" onChange={(v) => set({ endDate: v || null })} />
                 </Field>
               </div>
               <div className="day-picker">
@@ -251,9 +253,9 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
           <div className="form-row">
             <Field label="Plays per loop" hint="How many times it shows in each loop, spread evenly">
               <div className="stepper">
-                <button type="button" className="btn" disabled={run.playsPerLoop <= 1} onClick={() => set({ playsPerLoop: run.playsPerLoop - 1 })} aria-label="Fewer">−</button>
+                <button type="button" className="btn" disabled={run.playsPerLoop <= 1} onClick={() => set({ playsPerLoop: run.playsPerLoop - 1 })} aria-label="Fewer plays per loop"><Minus size={16} /></button>
                 <span className="stepper-value">{run.playsPerLoop}×</span>
-                <button type="button" className="btn" disabled={run.playsPerLoop >= 10} onClick={() => set({ playsPerLoop: run.playsPerLoop + 1 })} aria-label="More">+</button>
+                <button type="button" className="btn" disabled={run.playsPerLoop >= 10} onClick={() => set({ playsPerLoop: run.playsPerLoop + 1 })} aria-label="More plays per loop"><Plus size={16} /></button>
               </div>
             </Field>
             <Field label={`Priority: ${run.priority}`} hint="1–10 · higher plays earlier in the loop">

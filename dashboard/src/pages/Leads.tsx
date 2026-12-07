@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Film, Image as ImageIcon } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
@@ -78,7 +79,7 @@ export function LeadsPage() {
             </thead>
             <tbody>
               {items.map((s) => (
-                <tr key={s.id} style={{ cursor: 'pointer' }} onClick={() => setOpenId(s.id)}>
+                <tr key={s.id} className="row-click" onClick={() => setOpenId(s.id)}>
                   <td data-label="Business">
                     <div className="strong">{s.companyName || '—'}</div>
                     <div className="muted small">{s.businessType || ''}</div>
@@ -91,7 +92,7 @@ export function LeadsPage() {
                     <div>{s.deviceName || '—'}</div>
                     <div className="muted small">{s.venueName || ''}</div>
                   </td>
-                  <td data-label="Ad"><span className="badge badge-muted">{s.creativeType === 'video' ? '🎬 Video' : '🖼 Image'}</span></td>
+                  <td data-label="Ad"><span className="badge badge-muted">{s.creativeType === 'video' ? <><Film size={13} aria-hidden /> Video</> : <><ImageIcon size={13} aria-hidden /> Image</>}</span></td>
                   <td data-label="Status"><Badge tone={STATUS_TONE[s.status]}>{s.status}</Badge></td>
                   <td data-label="Owner" className="small">{s.assignedName || <span className="muted">Unassigned</span>}</td>
                   <td data-label="When" className="nowrap small muted">{timeAgo(s.createdAt)}</td>

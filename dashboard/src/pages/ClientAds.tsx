@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DatePicker } from '../components/DatePicker';
+import { Clock, Image as ImageIcon, Play, Plus, Radio, UploadCloud, XCircle } from 'lucide-react';
 import { api, errorMessage, uploadToUrl } from '../api';
 import { useAsync } from '../hooks';
 import { ACCEPTED_TYPES, probeMedia, titleFromFilename, validateFile } from '../media';
@@ -32,14 +34,14 @@ export function ClientAdsPage() {
 
   return (
     <>
-      <ClientHeader me={me.data} actions={<button className="btn btn-primary btn-lg" onClick={() => setUploading(true)}>+ Upload ad</button>} />
+      <ClientHeader me={me.data} actions={<button className="btn btn-primary btn-lg" onClick={() => setUploading(true)}><Plus size={16} aria-hidden /> Upload ad</button>} />
       <ErrorBox error={ads.error ?? me.error} onRetry={ads.reload} />
 
       <div className="stats-grid">
-        <Stat label="Live now" value={ads.data ? counts.live : '—'} tone={counts.live ? 'ok' : undefined} />
-        <Stat label="Waiting for approval" value={ads.data ? counts.pending : '—'} tone={counts.pending ? 'warn' : undefined} />
-        <Stat label="Not approved" value={ads.data ? counts.rejected : '—'} tone={counts.rejected ? 'bad' : undefined} />
-        <Stat label="Plays (last 30 days)" value={ads.data ? counts.plays.toLocaleString() : '—'} />
+        <Stat icon={Radio} label="Live now" value={ads.data ? counts.live : '—'} tone={counts.live ? 'ok' : undefined} />
+        <Stat icon={Clock} label="Waiting for approval" value={ads.data ? counts.pending : '—'} tone={counts.pending ? 'warn' : undefined} />
+        <Stat icon={XCircle} label="Not approved" value={ads.data ? counts.rejected : '—'} tone={counts.rejected ? 'bad' : undefined} />
+        <Stat icon={Play} label="Plays (last 30 days)" value={ads.data ? counts.plays.toLocaleString() : '—'} />
       </div>
 
       {ads.loading && !ads.data ? (
@@ -94,13 +96,13 @@ export function ClientHeader({ me, actions, title }: { me?: ClientMe; actions?: 
 }
 
 function Thumb({ ad }: { ad: ClientAd }) {
-  if (!ad.url) return <div className="thumb thumb-empty">{ad.type === 'video' ? '▶' : '▣'}</div>;
+  if (!ad.url) return <div className="thumb thumb-empty">{ad.type === 'video' ? <Play size={18} aria-hidden /> : <ImageIcon size={18} aria-hidden />}</div>;
   return ad.type === 'image' ? (
     <img className="thumb" src={ad.url} alt="" loading="lazy" />
   ) : (
     <div className="thumb thumb-video">
       <video src={`${ad.url}#t=0.5`} muted preload="metadata" playsInline />
-      <span className="thumb-play">▶</span>
+      <span className="thumb-play" aria-hidden><Play size={16} fill="currentColor" /></span>
     </div>
   );
 }
@@ -240,7 +242,7 @@ function ClientUploadForm({ onClose, onSaved }: { onClose: () => void; onSaved: 
           </div>
         ) : (
           <button type="button" className="drop-zone" onClick={() => fileInput.current?.click()}>
-            <span className="drop-icon">＋</span>
+            <span className="drop-icon" aria-hidden><UploadCloud size={22} /></span>
             Choose a photo or video
             <span className="muted small">MP4, JPG, PNG or WebP · up to 500 MB · landscape (16:9) looks best on TVs</span>
           </button>
@@ -283,8 +285,8 @@ function ClientUploadForm({ onClose, onSaved }: { onClose: () => void; onSaved: 
         <fieldset className="fieldset">
           <legend>When?</legend>
           <div className="form-row">
-            <Field label="From date" hint="Optional"><input className="input" type="date" min={localToday()} value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>
-            <Field label="To date" hint="Optional"><input className="input" type="date" min={startDate || localToday()} value={endDate} onChange={(e) => setEndDate(e.target.value)} /></Field>
+            <Field label="From date" hint="Optional"><DatePicker min={localToday()} max={endDate || undefined} value={startDate} placeholder="Any start" onChange={setStartDate} /></Field>
+            <Field label="To date" hint="Optional"><DatePicker min={startDate || localToday()} value={endDate} placeholder="No end" onChange={setEndDate} /></Field>
           </div>
         </fieldset>
 

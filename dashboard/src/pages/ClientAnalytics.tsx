@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { DatePicker } from '../components/DatePicker';
+import { Download, MapPin, Monitor, Play, Timer } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, errorMessage } from '../api';
 import { useAsync } from '../hooks';
 import type { ReportGroupBy, ReportQuery, ReportResult } from '../types';
-import { Card, ErrorBox, Field, Loading, Stat } from '../components/common';
+import { Card, ErrorBox, Field, Loading, Stat, ChartTooltip, chartAxis, chartCursor } from '../components/common';
 import { IdSelect } from '../components/Selects';
 import { useToast } from '../components/Toast';
 import { daysAgo, downloadBlob, formatDuration, isoDate } from '../utils';
@@ -73,16 +75,16 @@ export function ClientAnalyticsPage() {
         title="Analytics"
         actions={
           <div className="dropdown-row">
-            <button className="btn" onClick={() => exportCsv()} disabled={!valid}>⬇ CSV (every play)</button>
-            <button className="btn" onClick={() => exportCsv('day')} disabled={!valid}>⬇ By day</button>
+            <button className="btn" onClick={() => exportCsv()} disabled={!valid}><Download size={15} aria-hidden /> CSV (every play)</button>
+            <button className="btn" onClick={() => exportCsv('day')} disabled={!valid}><Download size={15} aria-hidden /> By day</button>
           </div>
         }
       />
 
       <Card>
         <div className="filters-grid">
-          <Field label="From"><input className="input" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label="To"><input className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label="From"><DatePicker required value={from} max={to} onChange={setFrom} /></Field>
+          <Field label="To"><DatePicker required value={to} min={from} onChange={setTo} /></Field>
           <Field label="Ad"><IdSelect options={adOptions} value={adId} onChange={setAdId} emptyLabel="All my ads" /></Field>
         </div>
         <div className="link-row small">
@@ -98,10 +100,10 @@ export function ClientAnalyticsPage() {
         onRetry={() => { void byDay.reload(); void byAd.reload(); void byDevice.reload(); void byVenue.reload(); }} />
 
       <div className="stats-grid">
-        <Stat label="Total plays" value={totals ? totals.plays.toLocaleString() : '—'} />
-        <Stat label="Total airtime" value={totals ? formatDuration(totals.durationMs) : '—'} />
-        <Stat label="Screens" value={byDevice.data ? byDevice.data.rows.length : '—'} />
-        <Stat label="Locations" value={byVenue.data ? byVenue.data.rows.length : '—'} />
+        <Stat icon={Play} label="Total plays" value={totals ? totals.plays.toLocaleString() : '—'} />
+        <Stat icon={Timer} label="Total airtime" value={totals ? formatDuration(totals.durationMs) : '—'} />
+        <Stat icon={Monitor} label="Screens" value={byDevice.data ? byDevice.data.rows.length : '—'} />
+        <Stat icon={MapPin} label="Locations" value={byVenue.data ? byVenue.data.rows.length : '—'} />
       </div>
 
       <Card title="Plays per day">
@@ -109,10 +111,10 @@ export function ClientAnalyticsPage() {
           <div className="chart">
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="date" fontSize={11} />
-                <YAxis fontSize={11} width={50} allowDecimals={false} />
-                <Tooltip />
+                <CartesianGrid stroke="var(--slate-150)" vertical={false} />
+                <XAxis dataKey="date" {...chartAxis} />
+                <YAxis {...chartAxis} width={50} allowDecimals={false} />
+                <Tooltip content={<ChartTooltip />} cursor={chartCursor} />
                 <Bar dataKey="plays" name="Plays" fill="var(--primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

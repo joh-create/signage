@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
+import { Image as ImageIcon, Play, Plus } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useAsync } from '../hooks';
 import type { Ad } from '../types';
 import { AdForm } from '../components/AdForm';
-import { Empty, ErrorBox, Loading } from '../components/common';
+import { BackLink, Empty, ErrorBox, Loading } from '../components/common';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { useToast } from '../components/Toast';
 import { adStatusLine, daysAgo, formatDuration, isoDate } from '../utils';
@@ -40,7 +41,7 @@ function AdvertiserAds({ id }: { id: number }) {
     <>
       <div className="page-header">
         <div>
-          <Link to="/advertisers" className="small">← Advertisers</Link>
+          <BackLink to="/advertisers">Advertisers</BackLink>
           <h1>{a.name} {a.code && <span className="ref-code ref-code-lg" title="Advertiser code used in ad references">{a.code}</span>}</h1>
           <p className="muted small">
             {[a.phone, a.email].filter(Boolean).join(' · ') || 'No contact details'}
@@ -55,7 +56,7 @@ function AdvertiserAds({ id }: { id: number }) {
         </div>
         <div className="page-actions">
           <Link className="btn" to={`/reports?advertiserId=${a.id}`}>View report</Link>
-          {canEdit && <button className="btn btn-primary btn-lg" onClick={() => setAdding(true)}>+ Add ad</button>}
+          {canEdit && <button className="btn btn-primary btn-lg" onClick={() => setAdding(true)}><Plus size={16} aria-hidden /> Add ad</button>}
         </div>
       </div>
 
@@ -80,7 +81,7 @@ function UnassignedAds() {
     <>
       <div className="page-header">
         <div>
-          <Link to="/advertisers" className="small">← Advertisers</Link>
+          <BackLink to="/advertisers">Advertisers</BackLink>
           <h1>Unassigned ads</h1>
           <p className="muted small">Open an ad and choose its advertiser.</p>
         </div>
@@ -140,13 +141,13 @@ function AdGrid({ ads, plays, empty, chooseAdvertiser, onSaved }: {
 }
 
 function AdThumb({ ad }: { ad: Ad }) {
-  if (!ad.url) return <div className="thumb thumb-empty">{ad.type === 'video' ? '▶' : '▣'}</div>;
+  if (!ad.url) return <div className="thumb thumb-empty">{ad.type === 'video' ? <Play size={18} aria-hidden /> : <ImageIcon size={18} aria-hidden />}</div>;
   return ad.type === 'image' ? (
     <img className="thumb" src={ad.url} alt="" loading="lazy" />
   ) : (
     <div className="thumb thumb-video">
       <video src={`${ad.url}#t=0.5`} muted preload="metadata" playsInline />
-      <span className="thumb-play">▶</span>
+      <span className="thumb-play" aria-hidden><Play size={16} fill="currentColor" /></span>
     </div>
   );
 }

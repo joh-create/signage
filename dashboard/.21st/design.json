@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "project": {
+    "name": "signage-dashboard",
+    "productType": "B2B digital-signage advertising SaaS (public site, staff admin, advertiser portal)",
+    "stack": [
+      "react",
+      "vite"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/styles.css"
+    ],
+    "components": [],
+    "assets": [],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "light (navy night bands for CTA/callouts)",
+    "colors": {
+      "primary": "#1460e3",
+      "primaryHover": "#0d4fc4",
+      "electric": "#0a8cff",
+      "ink": "#0a1730",
+      "night": "#061328",
+      "background": "#f4f7fc",
+      "card": "#ffffff",
+      "border": "#e1e7f1",
+      "mutedForeground": "#5b6982",
+      "live": "#059669",
+      "warn": "#b45309",
+      "bad": "#b91c1c"
+    },
+    "typography": {
+      "display": "Plus Jakarta Sans 600-800, tight tracking (-0.04em)",
+      "sans": "Inter 400-700",
+      "mono": "JetBrains Mono 500-600 (ref codes)"
+    },
+    "spacing": {
+      "base": "4px",
+      "tokens": "--space-1..12"
+    },
+    "radius": {
+      "sm": 10,
+      "md": 14,
+      "lg": 20,
+      "xl": 24,
+      "pill": 999
+    },
+    "shadows": {
+      "scale": "--shadow-xs/--shadow/--shadow-md/--shadow-lg, --shadow-primary"
+    },
+    "motion": {
+      "fast": "120ms",
+      "base": "180ms",
+      "slow": "280ms",
+      "ease": "cubic-bezier(.2,.8,.2,1)",
+      "reducedMotion": "honoured globally"
+    },
+    "density": "standard"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [
+      "plain CSS classes in src/styles.css",
+      "lucide-react icons",
+      "recharts charts with ChartTooltip/chartAxis"
+    ],
+    "patterns": [
+      "Dashboard Shell (21st @bjork-ui): grouped nav, icon rail, drawer, breadcrumb topbar",
+      "Stat Card (21st chatcn): KPI + sparkline",
+      "Sign In Split Screen (21st): brand panel + form"
+    ]
+  },
+  "constraints": {
+    "must": [
+      "Use semantic tokens, not raw hex, in component rules",
+      "SVG (lucide) icons only, no emoji/glyph icons",
+      "Visible :focus-visible ring on every control",
+      "Respect prefers-reduced-motion",
+      "No Tailwind/shadcn: keep the plain-CSS architecture"
+    ],
+    "avoid": [
+      "Orbitron/crypto styling",
+      "Colour-only status (always pair with text or icon)",
+      "Auto-rotating media without pause controls"
+    ]
+  },
+  "decisions": [
+    {
+      "date": "2026-12-07",
+      "decision": "ELB redesign: indigo-violet + emerald on-air signal, Plus Jakarta Sans, dark hero + light app, token layers primitives->semantic->component",
+      "by": "user request (redesign)"
+    },
+    {
+      "date": "2026-12-07",
+      "decision": "Typography scale 12/13/14/15/16/18/20/24/30px with role tokens (--fs-page-title 26-30, --fs-section 20, --fs-card-title 17, --fs-kpi 26-30). Weights limited to 400/500/600/700. Root font-size left at browser default; body 15px desktop, 16px under 640px. Sidebar 268px, logo 44px, nav 15px/44px rows, 20px icons."
+    },
+    {
+      "date": "2026-12-07",
+      "decision": "Redesign to maaptrix-website reference: light blue nx system (#1460e3/#0a8cff, ink #0a1730), Plus Jakarta Sans + Inter, pill buttons, 24px cards, grid backgrounds, glass floaters, light sidebar; landing restructured (hero, why 01-03, portal mockup, 4 steps, commitment, night CTA band, 4-col footer); auth uses light brand panel + form card.",
+      "by": "user request"
+    },
+    {
+      "date": "2026-12-07",
+      "decision": "Premium purple reference adopted (user: use the brief colour palette). Tokens: primary #6938E8, sidebar #21103F (dark, gradient active item), canvas #F7F6FC, text #17142B, secondary #716D82, border #E9E6F1; status hues for marks with darker same-hue text tokens. Manrope 400-800 throughout. Page title 30-36px/800, section 22px, card 18px, KPI 30-34px/800, nav 16px. Overview adds Plays trend and Recent activity (built from existing endpoints only). Merged over a parallel blue (maaptrix nx) re-theme, keeping its landing/auth layouts."
+    }
+  ],
+  "evidence": [
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:vite",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-12-07T07:43:09.312Z"
+}

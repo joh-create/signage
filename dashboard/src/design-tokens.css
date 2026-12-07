@@ -1,0 +1,182 @@
+/* =====================================================================================
+ * ELB design tokens: public site (landing + footer). One file, reused everywhere.
+ *   style   Premium editorial SaaS: Instrument Serif display (one italic gradient accent
+ *           word per heading), 1px low-opacity borders, soft glows, faint masked grid,
+ *           bento cards, glass chips. No heavy shadows.
+ *   type    Instrument Serif 400 (+italic) · Inter (body) · JetBrains Mono (labels)
+ *   colour  ELB violet primary, lilac accent, emerald for LIVE / ON AIR.
+ *           Dark sections #0B0618 → #120A2A (violet-tinted near-black); light #FAF8F5.
+ *
+ * Namespaced --elb-* so nothing collides with the admin tokens in styles.css.
+ * Light semantic roles on :root; `.elb-dark` remaps the SAME names for dark sections.
+ * ===================================================================================== */
+
+:root {
+  /* ---------- Primitives ---------- */
+  --elb-violet-50: #f4f0fe;
+  --elb-violet-100: #ebe3fd;
+  --elb-violet-200: #d9cafb;
+  --elb-violet-300: #bba3f7;
+  --elb-violet-400: #9b7af1;
+  --elb-violet-500: #7f55ec;
+  --elb-violet-600: #6938e8;
+  --elb-violet-700: #5527cc;
+  --elb-violet-800: #4420a3;
+  --elb-lilac-200: #e9ddff;
+  --elb-lilac-300: #d8c4ff;
+  --elb-emerald-300: #6ee7b7;
+  --elb-emerald-400: #34d399;
+  --elb-emerald-500: #10b981;
+  --elb-emerald-700: #047857;
+  --elb-amber-300: #fcd34d;
+  --elb-amber-700: #b45309;
+  --elb-rose-400: #fb7185;
+  --elb-rose-700: #be123c;
+  --elb-ink-1000: #07040f;
+  --elb-ink-950: #0b0618;   /* dark section base */
+  --elb-ink-900: #120a2a;   /* dark section tint */
+  --elb-ink-800: #1a1236;
+  --elb-ink-700: #2a2148;
+  --elb-paper: #faf8f5;
+  --elb-paper-2: #f3f0ea;
+  --elb-lavender: #f3effc;  /* tinted light sections */
+  --elb-stone-900: #16131d;
+  --elb-stone-700: #48434f;
+  --elb-stone-600: #5f5a66;
+  --elb-stone-300: #d9d4cc;
+  --elb-stone-200: #e7e2da;
+
+  /* ---------- Semantic: light ---------- */
+  --elb-bg: var(--elb-paper);
+  --elb-bg-alt: #ffffff;
+  --elb-surface: #ffffff;
+  --elb-surface-2: var(--elb-paper-2);
+  --elb-border: rgb(22 19 29 / 0.09);
+  --elb-border-strong: rgb(22 19 29 / 0.16);
+  --elb-text: var(--elb-stone-900);
+  --elb-text-body: var(--elb-stone-700);
+  --elb-muted: var(--elb-stone-600);
+  --elb-primary: var(--elb-violet-600);
+  --elb-primary-hover: var(--elb-violet-500);
+  --elb-primary-active: var(--elb-violet-700);
+  --elb-primary-glow: rgb(127 85 236 / 0.45);
+  --elb-on-primary: #ffffff;
+  --elb-primary-soft: rgb(105 56 232 / 0.08);
+  --elb-accent: var(--elb-violet-400);
+  --elb-accent: var(--elb-violet-600); /* accent word: same weight, solid colour */
+  --elb-accent-grad: linear-gradient(95deg, var(--elb-violet-700) 0%, var(--elb-violet-500) 100%);
+  --elb-success: var(--elb-emerald-700);
+  --elb-success-mark: var(--elb-emerald-500);
+  --elb-success-soft: rgb(16 185 129 / 0.12);
+  --elb-warning: var(--elb-amber-700);
+  --elb-danger: var(--elb-rose-700);
+  --elb-ring: var(--elb-violet-600);
+  --elb-grid-line: rgb(22 19 29 / 0.05);
+  --elb-glass: rgb(255 255 255 / 0.72);
+
+  /* ---------- Typography (elevaitelabs.in: Bricolage Grotesque display + Plus Jakarta Sans body) ---------- */
+  --elb-font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --elb-font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --elb-font-label: var(--elb-font-body);
+  --elb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --elb-fs-display-xl: clamp(2.75rem, 6.2vw, 5rem);   /* hero 44 → 80 */
+  --elb-fs-display-lg: clamp(2.125rem, 4.4vw, 3.25rem); /* section headings 34 → 52 */
+  --elb-fs-h3: clamp(1.5rem, 2.4vw, 2rem);              /* card titles 24 → 32 */
+  --elb-fs-lead: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); /* 16 → 18 */
+  --elb-fs-body: 1.0625rem;                             /* 17 */
+  --elb-fs-body-sm: 0.875rem;
+  --elb-fs-label: 0.75rem;     /* 12, uppercase tracked sans */
+  --elb-fs-label-xs: 0.6875rem; /* 11 */
+  --elb-lh-display: 1.05;
+  --elb-lh-heading: 1.05;
+  --elb-lh-body: 1.6;
+  --elb-ls-display: -0.025em;
+  --elb-ls-heading: -0.025em;
+  --elb-ls-title: -0.015em;
+  --elb-ls-label: 0.14em;
+  --elb-fw-display: 800;  /* hero / CTA */
+  --elb-fw-h2: 700;       /* section headings, numerals */
+  --elb-fw-h3: 700;       /* card + list titles */
+  --elb-fw-label: 500;
+  --elb-fw-num: var(--elb-fw-h2);   /* big numerals (stats, KPIs) */
+  --elb-em-style: normal;
+  --elb-measure: 60ch;
+
+  /* ---------- Spacing (4/8 grid) ---------- */
+  --elb-space-1: 0.25rem;
+  --elb-space-2: 0.5rem;
+  --elb-space-3: 0.75rem;
+  --elb-space-4: 1rem;
+  --elb-space-5: 1.25rem;
+  --elb-space-6: 1.5rem;
+  --elb-space-8: 2rem;
+  --elb-space-10: 2.5rem;
+  --elb-space-12: 3rem;
+  --elb-space-16: 4rem;
+  --elb-space-24: 6rem;
+  --elb-space-32: 8rem;
+  --elb-section-y: clamp(4rem, 2rem + 5vw, 8rem);   /* py-16 mobile → py-32 desktop */
+  --elb-container: 1280px;
+  --elb-container-wide: 1280px;
+  --elb-gutter: 1.5rem;
+
+  /* ---------- Radius ---------- */
+  --elb-radius-sm: 8px;
+  --elb-radius-md: 12px;
+  --elb-radius-lg: 16px;
+  --elb-radius-xl: 24px;
+  --elb-radius-2xl: 32px;
+  --elb-radius-pill: 999px;
+
+  /* ---------- Elevation: borders + glows ---------- */
+  --elb-shadow-xs: 0 1px 2px rgb(12 10 20 / 0.05);
+  --elb-shadow-sm: 0 1px 2px rgb(12 10 20 / 0.04), 0 12px 32px -18px rgb(12 10 20 / 0.22);
+  --elb-shadow-lg: 0 40px 120px -40px rgb(60 30 140 / 0.55);
+  --elb-glow-violet: 0 0 0 1px rgb(127 85 236 / 0.4), 0 12px 40px -10px rgb(127 85 236 / 0.65);
+  --elb-focus-ring: 0 0 0 2px var(--elb-bg), 0 0 0 4px var(--elb-ring);
+
+  /* ---------- Blur ---------- */
+  --elb-blur-sm: 8px;
+  --elb-blur: 16px;
+  --elb-blur-lg: 24px;
+
+  /* ---------- Motion ---------- */
+  --elb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --elb-dur-fast: 150ms;
+  --elb-dur: 250ms;
+  --elb-dur-slow: 400ms;
+
+  /* ---------- Layers / layout ---------- */
+  --elb-z-nav: 30;
+  --elb-z-drawer: 60;
+  --elb-nav-h: 72px;
+}
+
+/* ---------- Semantic: dark sections ---------- */
+.elb-dark {
+  --elb-bg: var(--elb-ink-950);
+  --elb-bg-alt: var(--elb-ink-900);
+  --elb-surface: rgb(255 255 255 / 0.035);
+  --elb-surface-2: rgb(255 255 255 / 0.07);
+  --elb-border: rgb(255 255 255 / 0.09);
+  --elb-border-strong: rgb(255 255 255 / 0.17);
+  --elb-text: #f6f3ff;
+  --elb-text-body: #cdc6de;
+  --elb-muted: #a29bb6;
+  --elb-primary: var(--elb-violet-600);
+  --elb-primary-hover: var(--elb-violet-500);
+  --elb-primary-soft: rgb(127 85 236 / 0.16);
+  --elb-accent: var(--elb-violet-300);
+  --elb-accent-grad: linear-gradient(95deg, var(--elb-violet-300) 0%, var(--elb-lilac-200) 100%);
+  --elb-success: var(--elb-emerald-300);
+  --elb-success-soft: rgb(16 185 129 / 0.14);
+  --elb-ring: var(--elb-violet-300);
+  --elb-grid-line: rgb(255 255 255 / 0.045);
+  --elb-glass: rgb(22 14 48 / 0.62);
+  color-scheme: dark;
+}
+
+/* Contrast (WCAG 2.x, measured with the relative-luminance formula; AA = 4.5 body / 3.0 large):
+ *  light  text #16131d/#faf8f5 17.3 · body #48434f 9.0 · muted #5f5a66 6.3 · accent #5527cc 7.8
+ *  dark   text #f6f3ff/#0c0a14 17.9 · body #cdc6de 11.9 · muted #a29bb6 7.4 · accent #bba3f7 9.1
+ *  white on #6938e8 6.3 · white on #7f55ec 4.8 · #047857 on paper 5.2 · #6ee7b7 on ink 12.9 */

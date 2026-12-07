@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
@@ -34,7 +35,7 @@ export function ClientLogins({ advertiser }: { advertiser: Advertiser }) {
   return (
     <Card
       title="Client portal logins"
-      actions={isAdmin && <button className="btn btn-sm" onClick={() => setEditing('new')}>+ Add login</button>}
+      actions={isAdmin && <button className="btn btn-sm" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Add login</button>}
     >
       <p className="muted small">
         {advertiser.name} can sign in at <span className="code-inline">{portalUrl}</span> to upload ads for approval and see their plays.

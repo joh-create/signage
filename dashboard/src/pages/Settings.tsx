@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Upload, Plus } from 'lucide-react';
 import { api, uploadToUrl } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
@@ -143,7 +144,7 @@ function VenuesCard({ canEdit }: { canEdit: boolean }) {
   const items = data?.items ?? [];
 
   return (
-    <Card title="Venues" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setEditing('new')}>+ Venue</button>}>
+    <Card title="Venues" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Venue</button>}>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No venues yet.</Empty> : (
         <div className="table-wrap">
@@ -227,7 +228,7 @@ function GroupsCard({ canEdit }: { canEdit: boolean }) {
   const items = data?.items ?? [];
 
   return (
-    <Card title="Screen groups" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setEditing('new')}>+ Group</button>}>
+    <Card title="Screen groups" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Group</button>}>
       <p className="muted small">Group screens (e.g. “Gyms – North”) so you can target ads at the whole group.</p>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No groups yet.</Empty> : (
@@ -299,7 +300,7 @@ function ReleasesCard({ canEdit }: { canEdit: boolean }) {
   const items = [...(data?.items ?? [])].sort((a, b) => b.versionCode - a.versionCode);
 
   return (
-    <Card title="Player app releases" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setUploading(true)}>⬆ Upload APK</button>}>
+    <Card title="Player app releases" actions={canEdit && <button className="btn btn-sm btn-primary" onClick={() => setUploading(true)}><Upload size={15} aria-hidden /> Upload APK</button>}>
       <p className="muted small">Upload an APK signed with the same key and a higher versionCode, then push it to screens — or turn on Auto-update above. Installs are silent on device-owner screens.</p>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No releases uploaded.</Empty> : (

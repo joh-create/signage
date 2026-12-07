@@ -31,8 +31,11 @@ async function connect() {
   const { default: mysql } = await import('mysql2/promise');
   const conn = await mysql.createConnection({ ...config.db, multipleStatements: true, timezone: 'Z' });
   await conn.query("SET time_zone = '+00:00'");
+  // MariaDB (e.g. XAMPP) has no MySQL 8 utf8mb4_0900_* collations: fall back to utf8mb4_unicode_ci.
+  const [[{ v }]] = await conn.query('SELECT VERSION() AS v');
+  const isMaria = /mariadb/i.test(v);
   return {
-    exec: (sql) => conn.query(sql),
+    exec: (sql) => conn.query(isMaria ? sql.replace(/utf8mb4_0900_ai_ci/g, 'utf8mb4_unicode_ci') : sql),
     query: async (sql, params) => (await conn.query(sql, params))[0],
     end: () => conn.end(),
     createTable: `CREATE TABLE IF NOT EXISTS schema_migrations (

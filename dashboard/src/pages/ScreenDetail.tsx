@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Activity, HardDrive, ArrowLeft, Package, PlayCircle, Timer, Volume2, VolumeX, Wifi } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, errorMessage } from '../api';
@@ -7,7 +8,7 @@ import { useAction, useAsync } from '../hooks';
 import { useLookups } from '../lookups';
 import { buildLoop, isActive, nowParts } from '../rotation';
 import type { Ad, CommandType, DeviceDetail } from '../types';
-import { Card, ErrorBox, Field, Loading, PageHeader, Stat } from '../components/common';
+import { Card, ErrorBox, Field, Loading, PageHeader, Stat, ChartTooltip, chartAxis } from '../components/common';
 import { CommandStatusBadge, DeviceStatusBadge } from '../components/StatusBadge';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Modal } from '../components/Modal';
@@ -42,23 +43,24 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
     <>
       <PageHeader
         title={d.name || `Device #${d.id}`}
-        subtitle={<><Link to="/screens">← Screens</Link> · {d.venueName ?? 'No venue'} · {d.groupName ?? 'No group'}</>}
+        subtitle={<><Link to="/screens" className="back-link" style={{ display: 'inline-flex' }}><ArrowLeft size={14} aria-hidden /> Screens</Link> · {d.venueName ?? 'No venue'} · {d.groupName ?? 'No group'}</>}
         actions={<DeviceStatusBadge device={d} />}
       />
       <ErrorBox error={error} />
       {d.lastError && <div className="alert alert-warn"><strong>Last error:</strong> {d.lastError}</div>}
 
       <div className="stats-grid">
-        <Stat label="Last seen" value={timeAgo(d.lastSeenAt)} tone={d.status === 'active' ? (d.online ? 'ok' : 'bad') : undefined} />
-        <Stat label="Now playing" value={<span className="small">{d.currentAdTitle ?? '—'}</span>} />
-        <Stat label="Uptime" value={formatUptime(d.uptimeSec)} />
+        <Stat icon={Activity} label="Last seen" value={timeAgo(d.lastSeenAt)} tone={d.status === 'active' ? (d.online ? 'ok' : 'bad') : undefined} />
+        <Stat icon={PlayCircle} label="Now playing" value={<span className="small">{d.currentAdTitle ?? '—'}</span>} />
+        <Stat icon={Timer} label="Uptime" value={formatUptime(d.uptimeSec)} />
         <Stat
+          icon={HardDrive}
           label={`Storage free${storagePct != null ? ` (${storagePct}%)` : ''}`}
           value={formatMb(d.freeStorageMb)}
           tone={storagePct != null && storagePct < 10 ? 'bad' : undefined}
         />
-        <Stat label={`Wi-Fi ${d.wifiSsid ?? ''}`} value={<span className="small">{signalLabel(d.wifiRssi)}</span>} />
-        <Stat label="App version" value={d.appVersion ?? '—'} />
+        <Stat icon={Wifi} label={`Wi-Fi ${d.wifiSsid ?? ''}`} value={<span className="small">{signalLabel(d.wifiRssi)}</span>} />
+        <Stat icon={Package} label="App version" value={d.appVersion ?? '—'} />
       </div>
 
       <div className="grid-2">
@@ -322,12 +324,12 @@ function HealthChart({ device: d }: { device: DeviceDetail }) {
       <div className="chart">
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="time" fontSize={11} />
-            <YAxis yAxisId="mb" fontSize={11} width={50} />
-            <YAxis yAxisId="rssi" orientation="right" fontSize={11} width={40} domain={[-100, -20]} />
-            <Tooltip />
-            <Legend />
+            <CartesianGrid stroke="var(--slate-150)" />
+            <XAxis dataKey="time" {...chartAxis} />
+            <YAxis yAxisId="mb" {...chartAxis} width={50} />
+            <YAxis yAxisId="rssi" orientation="right" {...chartAxis} width={40} domain={[-100, -20]} />
+            <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--violet-300)' }} />
+            <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
             <Line yAxisId="mb" type="monotone" dataKey="freeMb" name="Free storage (MB)" stroke="var(--primary)" dot={false} />
             <Line yAxisId="rssi" type="monotone" dataKey="rssi" name="Wi-Fi (dBm)" stroke="var(--ok)" dot={false} />
           </LineChart>
@@ -392,7 +394,7 @@ function SettingsCard({ device: d, reload }: { device: DeviceDetail; reload: () 
         {error && <div className="alert alert-error">{error}</div>}
         <label className="switch-row">
           <input type="checkbox" className="switch" checked={sound} onChange={(e) => toggleSound(e.target.checked)} />
-          <span><strong>{sound ? '🔊 Sound on' : '🔇 Sound off'}</strong> <span className="small">— video ads on this screen play {sound ? 'with' : 'without'} audio</span></span>
+          <span><strong className="inline-icon">{sound ? <><Volume2 size={16} aria-hidden /> Sound on</> : <><VolumeX size={16} aria-hidden /> Sound off</>}</strong> <span className="small">— video ads on this screen play {sound ? 'with' : 'without'} audio</span></span>
         </label>
         <label className="switch-row">
           <input type="checkbox" className="switch" checked={volume != null}

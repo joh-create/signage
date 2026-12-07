@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -32,7 +33,7 @@ export function AdvertisersPage() {
       <PageHeader
         title="Advertisers"
         subtitle="Pick an advertiser to add and manage their ads."
-        actions={canEdit && <button className="btn btn-primary" onClick={() => setCreating(true)}>+ New advertiser</button>}
+        actions={canEdit && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> New advertiser</button>}
       />
       <ErrorBox error={advertisers.error} onRetry={advertisers.reload} />
       {advertisers.loading && !advertisers.data ? (

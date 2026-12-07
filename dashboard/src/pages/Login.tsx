@@ -1,7 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, ArrowRight, Mail } from 'lucide-react';
 import { useAuth } from '../auth';
 import { errorMessage } from '../api';
+import { BRAND } from '../components/common';
+import { AuthShell, PasswordInput } from '../components/AuthShell';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -11,9 +14,35 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+
+  const emailId = useId();
+  const emailErrId = useId();
+  const pwId = useId();
+  const pwErrId = useId();
+  const emailRef = useRef<HTMLInputElement>(null);
+  const pwRef = useRef<HTMLInputElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = `Sign in · ${BRAND}`;
+    return () => { document.title = prev; };
+  }, []);
+
+  useEffect(() => {
+    if (error) alertRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [error]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const nextErrs: { email?: string; password?: string } = {};
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) nextErrs.email = 'Enter a valid email address.';
+    if (!password) nextErrs.password = 'Enter your password.';
+    setFieldErrors(nextErrs);
+    if (nextErrs.email) { emailRef.current?.focus(); return; }
+    if (nextErrs.password) { pwRef.current?.focus(); return; }
+
     setBusy(true);
     setError(null);
     try {
@@ -27,23 +56,69 @@ export function LoginPage() {
   };
 
   return (
-    <div className="center-screen login-bg">
-      <form className="card login-card" onSubmit={submit}>
-        <Link to="/" className="small">← Back to home</Link>
-        <h1>Sign in</h1>
-        <p className="muted">Advertisers and team members sign in here.</p>
-        {error && <div className="alert alert-error">{error}</div>}
-        <label className="field">
-          <span className="field-label">Email</span>
-          <input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
-        </label>
-        <label className="field">
-          <span className="field-label">Password</span>
-          <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <p className="small muted login-alt">New advertiser? <Link to="/register">Create an account</Link></p>
+    <AuthShell>
+      <div className="auth-back-row">
+        <Link to="/" className="auth-back">
+          <ArrowLeft size={14} aria-hidden /> Back to home
+        </Link>
+      </div>
+      <div className="auth-head">
+        <h1>Welcome <em>back</em></h1>
+        <p className="auth-lead">Advertisers and team members sign in here.</p>
+      </div>
+      <form className="form" onSubmit={submit} noValidate>
+        {error && (
+          <div ref={alertRef} className="auth-alert" role="alert">
+            <AlertCircle size={16} aria-hidden />
+            <span>{error}</span>
+          </div>
+        )}
+        <div className="field">
+          <label className="field-label" htmlFor={emailId}>Email</label>
+          <span className="input-lead">
+            <Mail size={18} className="input-lead-icon" aria-hidden />
+            <input
+              ref={emailRef}
+              id={emailId}
+              className="input"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((s) => ({ ...s, email: undefined }));
+              }}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? emailErrId : undefined}
+              autoFocus
+              placeholder="you@company.com"
+            />
+          </span>
+          {fieldErrors.email && <span id={emailErrId} className="field-error" role="alert">{fieldErrors.email}</span>}
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor={pwId}>Password</label>
+          <PasswordInput
+            ref={pwRef}
+            id={pwId}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (fieldErrors.password) setFieldErrors((s) => ({ ...s, password: undefined }));
+            }}
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? pwErrId : undefined}
+          />
+          {fieldErrors.password && <span id={pwErrId} className="field-error" role="alert">{fieldErrors.password}</span>}
+        </div>
+        <button type="submit" className="btn auth-submit" disabled={busy}>
+          {busy ? <><span className="spinner" aria-hidden /> Signing in…</> : <>Sign in <ArrowRight size={18} aria-hidden /></>}
+        </button>
       </form>
-    </div>
+      <p className="auth-alt">New advertiser? <Link to="/register">Create an account</Link></p>
+    </AuthShell>
   );
 }
