@@ -307,11 +307,7 @@ export function RegisterPage() {
           </div>
         </div>
         {/* Honeypot for bots: hidden from people. */}
-<<<<<<< HEAD
-        <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set('website')} name="website" />
-=======
-        <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden value={f.website} onChange={set('website')} name="hp_extra_field" data-lpignore="true" data-1p-ignore />
->>>>>>> 5d72257 (Register: don't reject autofilled honeypot, rename field)
+        <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set('website')} name="hp_extra_field" data-lpignore="true" data-1p-ignore />
 
         <p className="auth-terms">
           By creating an account you agree to our <a href={LEGAL.terms}>Terms</a> and <a href={LEGAL.privacy}>Privacy Policy</a>.
