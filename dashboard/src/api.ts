@@ -142,6 +142,7 @@ export const api = {
   releaseUploadUrl: (b: { versionCode: number; versionName: string; sizeBytes: number; notes?: string }) =>
     post<UploadTarget & { releaseId: number }>('/app-releases/upload-url', b),
   completeRelease: (id: number) => post<AppRelease>(`/app-releases/${id}/complete`),
+  deleteRelease: (id: number) => del(`/app-releases/${id}`),
 
   // Global player settings
   playerSettings: () => get<PlayerSettings>('/settings'),

@@ -303,9 +303,35 @@ function ReleasesCard({ canEdit }: { canEdit: boolean }) {
   const [uploading, setUploading] = useState(false);
   const [pushing, setPushing] = useState<AppRelease | null>(null);
   const items = [...(data?.items ?? [])].sort((a, b) => b.versionCode - a.versionCode);
+  const toast = useToast();
+  const newestReadyId = items.find((r) => r.status === 'ready')?.id;
+  // Everything except the 2 newest ready releases (the newest is live; the one before it is the rollback).
+  const old = items.filter((r) => r.status === 'ready').slice(2);
+
+  const remove = async (r: AppRelease) => {
+    await api.deleteRelease(r.id);
+    toast(`Deleted ${r.versionName}`);
+    await reload();
+  };
+  const removeOld = async () => {
+    for (const r of old) await api.deleteRelease(r.id);
+    toast(`Deleted ${old.length} old release${old.length === 1 ? '' : 's'}`);
+    await reload();
+  };
 
   return (
-    <Card title="Player app releases" actions={canEdit && <Button size="sm" variant="primary" onClick={() => setUploading(true)}><Upload size={15} aria-hidden /> Upload APK</Button>}>
+    <Card title="Player app releases" actions={canEdit && (
+      <>
+        {old.length > 0 && (
+          <ConfirmButton size="sm" variant="secondary" danger title="Delete old releases?" confirmLabel={`Delete ${old.length}`}
+            message={`Deletes ${old.length} older APK${old.length === 1 ? '' : 's'}, keeping the newest 2. Screens already on them keep working. This can't be undone.`}
+            onConfirm={removeOld}>
+            Delete old ({old.length})
+          </ConfirmButton>
+        )}
+        <Button size="sm" variant="primary" onClick={() => setUploading(true)}><Upload size={15} aria-hidden /> Upload APK</Button>
+      </>
+    )}>
       <p className="muted small">Upload an APK signed with the same key and a higher versionCode, then push it to screens — or turn on Auto-update above. Installs are silent on device-owner screens.</p>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : !items.length ? <Empty>No releases uploaded.</Empty> : (
@@ -323,6 +349,13 @@ function ReleasesCard({ canEdit }: { canEdit: boolean }) {
                   <td data-label="Notes" className="small">{r.notes ?? ''}</td>
                   <td className="row-actions">
                     {canEdit && r.status === 'ready' && <Button size="sm" variant="secondary" onClick={() => setPushing(r)}>Push to screens</Button>}
+                    {canEdit && r.id !== newestReadyId && (
+                      <ConfirmButton size="sm" variant="secondary" danger title={`Delete ${r.versionName}?`} confirmLabel="Delete"
+                        message="The APK file is removed. Screens already running it keep working. This can't be undone."
+                        onConfirm={() => remove(r)}>
+                        Delete
+                      </ConfirmButton>
+                    )}
                   </td>
                 </tr>
               ))}
