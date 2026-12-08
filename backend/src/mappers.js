@@ -120,6 +120,7 @@ export const AD_SELECT = `SELECT a.*, adv.name AS advertiser_name, c.name AS cam
   (SELECT GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ',')
      FROM ad_tags x JOIN tags t ON t.id = x.tag_id WHERE x.ad_id = a.id) AS tag_list,
   (SELECT GROUP_CONCAT(x.group_id ORDER BY x.group_id) FROM ad_targets x WHERE x.ad_id = a.id AND x.group_id IS NOT NULL) AS target_groups,
+  (SELECT GROUP_CONCAT(x.venue_id ORDER BY x.venue_id) FROM ad_targets x WHERE x.ad_id = a.id AND x.venue_id IS NOT NULL) AS target_venues,
   (SELECT GROUP_CONCAT(x.device_id ORDER BY x.device_id) FROM ad_targets x WHERE x.ad_id = a.id AND x.device_id IS NOT NULL) AS target_devices
 FROM ads a
   LEFT JOIN advertisers adv ON adv.id = a.advertiser_id
@@ -166,7 +167,10 @@ export const mapRun = (r) => ({
   endTime: timeFromDb(r.end_time),
   targetAll: !!r.target_all,
   groupIds: idList(r.target_groups),
+  venueIds: idList(r.target_venues),
   deviceIds: idList(r.target_devices),
+  /** Targets specific places but none of them exist any more (deleted): plays nowhere. */
+  noScreens: !r.target_all && !r.target_groups && !r.target_venues && !r.target_devices,
 });
 
 export const mapAdvertiser = (r) => ({

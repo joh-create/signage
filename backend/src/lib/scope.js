@@ -19,3 +19,20 @@ export function canManageSubmission(user, sub, venueIds) {
   }
   return false; // viewer: read-only
 }
+
+/**
+ * Venues a staff user's *screens, ads and reports* are limited to. null = no limit (admins, and staff
+ * with no venues assigned: assigning venues in Team is what restricts a login).
+ */
+export async function screenVenueIds(user) {
+  if (!user || user.role === 'admin') return null;
+  const ids = await venueIdsFor(user);
+  return ids.length ? ids : null;
+}
+
+/** SQL for "ad `a` plays on at least one screen in these venues" (params: ids three times). */
+export const AD_IN_VENUES_SQL = `(a.target_all = 1 OR EXISTS (
+  SELECT 1 FROM ad_targets t
+    LEFT JOIN devices dd ON dd.id = t.device_id
+    LEFT JOIN devices dg ON dg.group_id = t.group_id
+  WHERE t.ad_id = a.id AND (t.venue_id IN (?) OR dd.venue_id IN (?) OR dg.venue_id IN (?))))`;

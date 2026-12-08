@@ -70,7 +70,7 @@ r.get(
       [advertiserId],
     );
     const ads = await Promise.all(rows.map(mapAd));
-    const devices = await query('SELECT id, name, group_id FROM devices');
+    const devices = await query('SELECT id, name, group_id, venue_id FROM devices');
     const plays = new Map();
     const { sql, values } = buildGroupedQuery({ from: utcDay(29), to: utcDay(), groupBy: 'ad', advertiserId });
     for (const row of normalizeRows(await query(sql, values))) plays.set(Number(row.key), row.plays);
@@ -78,7 +78,10 @@ r.get(
     const names = (run) => {
       if (run.targetAll) return [];
       const ids = new Set(run.deviceIds);
-      for (const d of devices) if (d.group_id && run.groupIds.includes(d.group_id)) ids.add(d.id);
+      for (const d of devices) {
+        if (d.group_id && run.groupIds.includes(d.group_id)) ids.add(d.id);
+        if (d.venue_id && run.venueIds.includes(d.venue_id)) ids.add(d.id);
+      }
       return devices.filter((d) => ids.has(d.id)).map((d) => d.name);
     };
     res.json({ items: ads.map((ad) => clientAd(ad, names(ad.run), plays.get(ad.id) ?? 0)) });
@@ -148,6 +151,7 @@ r.post(
             active: false, // nothing plays until staff approve it
             targetAll: b.targetAll,
             groupIds: [],
+            venueIds: [],
             deviceIds: b.targetAll ? [] : deviceIds,
             startDate: b.startDate ?? null,
             endDate: b.endDate ?? null,

@@ -38,7 +38,7 @@ export function TeamPage() {
       <PageHeader
         eyebrow="WORKSPACE"
         title={<>Team <em>members</em></>}
-        subtitle="People who can log in. Managers and agents are scoped to the locations (venues) you give them."
+        subtitle="People who can log in. Anyone who isn't an admin only sees the screens, ads and reports of the locations (venues) you give them; with no venue chosen they see everything."
         actions={isAdmin && <Button variant="primary" onClick={() => setEditing('new')}>Add person</Button>}
       />
       <ErrorBox error={state.error} onRetry={state.reload} />

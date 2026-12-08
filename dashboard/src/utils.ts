@@ -127,15 +127,16 @@ export function formatHours(start: string | null, end: string | null): string | 
 
 export interface RunLike {
   active: boolean; playsPerLoop: number; days: number[]; startTime: string | null; endTime: string | null;
-  startDate: string | null; endDate: string | null; targetAll: boolean; groupIds: number[]; deviceIds: number[];
+  startDate: string | null; endDate: string | null; targetAll: boolean; groupIds: number[]; venueIds?: number[]; deviceIds: number[]; noScreens?: boolean;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** 'All screens' / '2 groups, 1 screen' / 'No screens'. */
-export function targetSummary(run: Pick<RunLike, 'targetAll' | 'groupIds' | 'deviceIds'>): string {
+export function targetSummary(run: Pick<RunLike, 'targetAll' | 'groupIds' | 'venueIds' | 'deviceIds'>): string {
   if (run.targetAll) return 'All screens';
   const parts = [];
+  if (run.venueIds?.length) parts.push(plural(run.venueIds.length, 'venue'));
   if (run.groupIds.length) parts.push(plural(run.groupIds.length, 'group'));
   if (run.deviceIds.length) parts.push(plural(run.deviceIds.length, 'screen'));
   return parts.length ? parts.join(', ') : 'No screens';
@@ -164,7 +165,7 @@ export const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 /** Run rules for a new ad: playing on all screens, every day, all day, 1× per loop, priority 5. */
 export const DEFAULT_RUN: AdRun = {
   active: true, priority: 5, playsPerLoop: 1, startDate: null, endDate: null,
-  days: ALL_DAYS, startTime: null, endTime: null, targetAll: true, groupIds: [], deviceIds: [],
+  days: ALL_DAYS, startTime: null, endTime: null, targetAll: true, groupIds: [], venueIds: [], deviceIds: [],
 };
 
 /** Today's date in the browser's timezone, YYYY-MM-DD. */
@@ -174,6 +175,7 @@ export const localToday = () => new Date().toLocaleDateString('en-CA');
 export function adStatusLine(ad: { status: string; run: RunLike }): { text: string; tone: 'ok' | 'warn' | 'muted' } {
   const { run } = ad;
   if (ad.status !== 'ready') return { text: 'Processing upload…', tone: 'warn' };
+  if (run.noScreens) return { text: 'No screens — the venue, group or screen it targeted was deleted. Edit the ad to choose where it plays.', tone: 'warn' };
   if (!run.active) return { text: 'Paused', tone: 'muted' };
   const today = localToday();
   if (run.endDate && run.endDate < today) return { text: `Ended ${formatDateRange(run.endDate, run.endDate)}`, tone: 'muted' };

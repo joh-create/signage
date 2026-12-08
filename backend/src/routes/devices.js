@@ -7,6 +7,7 @@ import * as v from '../lib/validators.js';
 import { DEVICE_SELECT, AD_SELECT, mapDevice, mapHeartbeat, mapCommand, mapAd } from '../mappers.js';
 import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
 import { normalizePairingCode, isValidPairingCode } from '../services/pairing.js';
+import { screenVenueIds } from '../lib/scope.js';
 import { loadHealth } from '../data/health.js';
 import { COMMAND_TYPES } from '../services/commands.js';
 import { createCommands, resolvePayload } from '../data/commands.js';
@@ -32,6 +33,8 @@ r.get(
     const f = parse(listSchema, req.query);
     const where = [];
     const vals = [];
+    const scope = await screenVenueIds(req.user);
+    if (scope) where.push('d.venue_id IN (?)') && vals.push(scope);
     if (f.venueId) where.push('d.venue_id = ?') && vals.push(f.venueId);
     if (f.groupId) where.push('d.group_id = ?') && vals.push(f.groupId);
     if (f.status === 'online') where.push("d.status = 'active' AND d.online = 1");
@@ -80,12 +83,14 @@ r.get(
   ah(async (req, res) => {
     const id = idParam(req);
     const device = await getDevice(id);
+    const scope = await screenVenueIds(req.user);
+    if (scope && !scope.includes(Number(device.venueId))) throw notFound('Device');
     const [heartbeats, commands, ads] = await Promise.all([
       query('SELECT * FROM heartbeats WHERE device_id = ? ORDER BY received_at DESC LIMIT 30', [id]),
       query('SELECT * FROM commands WHERE device_id = ? ORDER BY id DESC LIMIT 20', [id]),
       query(
         `${AD_SELECT} WHERE a.status = 'ready' AND a.active = 1 AND a.review_status = 'approved' AND ${TARGETS_DEVICE_SQL} ORDER BY a.priority DESC, a.id`,
-        [id, device.groupId ?? -1],
+        [id, device.groupId ?? -1, device.venueId ?? -1],
       ),
     ]);
     res.json({

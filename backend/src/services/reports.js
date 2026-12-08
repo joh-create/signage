@@ -31,6 +31,10 @@ export function buildWhere(p) {
     ['advertiserId', 'a.advertiser_id'],
     ['campaignId', 'a.campaign_id'],
   ];
+  if (p.venueIds?.length) {
+    where.push('d.venue_id IN (?)');
+    values.push(p.venueIds);
+  }
   for (const [param, col] of filters) {
     if (p[param] != null) {
       where.push(`${col} = ?`);

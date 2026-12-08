@@ -29,6 +29,7 @@ const isAlways = (r: AdRun) => !r.startDate && !r.endDate && r.days.length === 7
 export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }: Props) {
   const toast = useToast();
   const groups = useAsync(() => api.groups(), []);
+  const venues = useAsync(() => api.venues(), []);
   const devices = useAsync(() => api.devices(), []);
   const advertisers = useAsync(() => (chooseAdvertiser ? api.advertisers() : Promise.resolve({ items: [] })), [chooseAdvertiser]);
   const [ownerId, setOwnerId] = useState<number | null>(ad?.advertiserId ?? advertiserId ?? null);
@@ -49,6 +50,7 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
   const set = (p: Partial<AdRun>) => setRun((r) => ({ ...r, ...p }));
   const screens = useMemo(() => (devices.data?.items ?? []).filter((d) => d.status !== 'pending'), [devices.data]);
   const groupList = groups.data?.items ?? [];
+  const venueList = venues.data?.items ?? [];
   const isImage = ad ? ad.type === 'image' : !!file?.type.startsWith('image/');
   const hasHours = run.startTime != null && run.endTime != null;
 
@@ -65,8 +67,8 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
     if (!title.trim()) setTitle(titleFromFilename(f.name));
   };
 
-  const toggle = (key: 'groupIds' | 'deviceIds', id: number) =>
-    set({ [key]: run[key].includes(id) ? run[key].filter((x) => x !== id) : [...run[key], id] });
+  const toggle = (key: 'groupIds' | 'deviceIds' | 'venueIds', id: number) =>
+    set({ [key]: (run[key] ?? []).includes(id) ? (run[key] ?? []).filter((x) => x !== id) : [...(run[key] ?? []), id] });
   const toggleDay = (d: number) =>
     set({ days: run.days.includes(d) ? run.days.filter((x) => x !== d) : [...run.days, d].sort((a, b) => a - b) });
 
@@ -75,6 +77,7 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
     ...run,
     ...(custom ? {} : { startDate: null, endDate: null, days: ALL_DAYS, startTime: null, endTime: null }),
     groupIds: run.targetAll ? [] : run.groupIds,
+    venueIds: run.targetAll ? [] : run.venueIds ?? [],
     deviceIds: run.targetAll ? [] : run.deviceIds,
   };
 
@@ -82,7 +85,7 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
     e.preventDefault();
     if (!ad && !file) return setError('Choose a photo or video.');
     if (!title.trim()) return setError('Give the ad a title.');
-    if (!finalRun.targetAll && !finalRun.groupIds.length && !finalRun.deviceIds.length) return setError('Pick at least one screen, or choose “All screens”.');
+    if (!finalRun.targetAll && !finalRun.groupIds.length && !finalRun.deviceIds.length && !finalRun.venueIds.length) return setError('Pick at least one venue, group or screen, or choose “All screens”.');
     if (!finalRun.days.length) return setError('Pick at least one day.');
     if (finalRun.startDate && finalRun.endDate && finalRun.startDate > finalRun.endDate) return setError('The end date is before the start date.');
 
@@ -187,7 +190,13 @@ export function AdForm({ ad, advertiserId, chooseAdvertiser, onClose, onSaved }:
           </div>
           {!run.targetAll && (
             <div className="pick-grid">
-              {!groupList.length && !screens.length && <div className="muted small">No screens paired yet.</div>}
+              {!groupList.length && !screens.length && !venueList.length && <div className="muted small">No screens paired yet.</div>}
+              {venueList.map((v) => (
+                <label key={`v${v.id}`} className="checkbox">
+                  <input type="checkbox" checked={(run.venueIds ?? []).includes(v.id)} onChange={() => toggle('venueIds', v.id)} />
+                  <span><strong>{v.name}</strong> <span className="muted small">· venue, {v.deviceCount} screen{v.deviceCount === 1 ? '' : 's'} (incl. ones added later)</span></span>
+                </label>
+              ))}
               {groupList.map((g) => (
                 <label key={`g${g.id}`} className="checkbox">
                   <input type="checkbox" checked={run.groupIds.includes(g.id)} onChange={() => toggle('groupIds', g.id)} />

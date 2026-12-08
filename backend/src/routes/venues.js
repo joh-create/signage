@@ -4,6 +4,7 @@ import { query, one, updateById } from '../db.js';
 import { ah, parse, idParam, notFound } from '../lib/http.js';
 import * as v from '../lib/validators.js';
 import { mapVenue } from '../mappers.js';
+import { screenVenueIds } from '../lib/scope.js';
 
 const r = Router();
 
@@ -22,7 +23,14 @@ const get = async (id) => {
   return mapVenue(row);
 };
 
-r.get('/', ah(async (_req, res) => res.json({ items: (await query(`${SELECT} ORDER BY ve.name`)).map(mapVenue) })));
+r.get(
+  '/',
+  ah(async (req, res) => {
+    const scope = await screenVenueIds(req.user);
+    const rows = scope ? await query(`${SELECT} WHERE ve.id IN (?) ORDER BY ve.name`, [scope]) : await query(`${SELECT} ORDER BY ve.name`);
+    res.json({ items: rows.map(mapVenue) });
+  }),
+);
 
 r.get('/:id', ah(async (req, res) => res.json(await get(idParam(req)))));
 

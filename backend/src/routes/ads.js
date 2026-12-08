@@ -9,6 +9,7 @@ import { AD_SELECT, mapAd } from '../mappers.js';
 import { presignPut, hashObject, deleteObject, safeFilename } from '../storage.js';
 import { daysToMask, maskToDays, timeToDb, timeFromDb } from '../services/runRules.js';
 import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
+import { screenVenueIds, AD_IN_VENUES_SQL } from '../lib/scope.js';
 import { assignAdRef } from '../services/adRefs.js';
 
 const r = Router();
@@ -92,6 +93,7 @@ const runSchema = z
     endTime: v.timeStr.nullable(),
     targetAll: z.boolean(),
     groupIds: z.array(v.id).max(500),
+    venueIds: z.array(v.id).max(500),
     deviceIds: z.array(v.id).max(5000),
   })
   .partial();
@@ -142,8 +144,14 @@ export async function prepareMeta(id, b) {
       q,
     );
     await q('DELETE FROM ad_targets WHERE ad_id = ?', [id]);
-    const targets = run.targetAll ? [] : [...run.groupIds.map((g) => [id, g, null]), ...run.deviceIds.map((d) => [id, null, d])];
-    if (targets.length) await q('INSERT INTO ad_targets (ad_id, group_id, device_id) VALUES ?', [targets]);
+    const targets = run.targetAll
+      ? []
+      : [
+          ...run.venueIds.map((x) => [id, null, null, x]),
+          ...run.groupIds.map((g) => [id, g, null, null]),
+          ...run.deviceIds.map((d) => [id, null, d, null]),
+        ];
+    if (targets.length) await q('INSERT INTO ad_targets (ad_id, group_id, device_id, venue_id) VALUES ?', [targets]);
   };
 }
 
@@ -234,17 +242,27 @@ r.get(
     if (f.active) add('a.active = ?', f.active === 'true' ? 1 : 0);
     if (f.review) add('a.review_status = ?', f.review);
     if (f.deviceId) {
-      const d = await one('SELECT group_id FROM devices WHERE id = ?', [f.deviceId]);
+      const d = await one('SELECT group_id, venue_id FROM devices WHERE id = ?', [f.deviceId]);
       if (!d) throw notFound('Device');
-      add(TARGETS_DEVICE_SQL, f.deviceId, d.group_id ?? -1);
+      add(TARGETS_DEVICE_SQL, f.deviceId, d.group_id ?? -1, d.venue_id ?? -1);
     }
+    const scope = await screenVenueIds(req.user);
+    if (scope) add(AD_IN_VENUES_SQL, scope, scope, scope);
     if (f.tag) add('EXISTS (SELECT 1 FROM ad_tags x JOIN tags t ON t.id = x.tag_id WHERE x.ad_id = a.id AND t.name = ?)', f.tag);
     const rows = await query(`${AD_SELECT} WHERE ${where.join(' AND ')} ORDER BY a.created_at DESC LIMIT 1000`, vals);
     res.json({ items: await Promise.all(rows.map(mapAd)) });
   }),
 );
 
-r.get('/:id', ah(async (req, res) => res.json(await getAd(idParam(req)))));
+r.get(
+  '/:id',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    const scope = await screenVenueIds(req.user);
+    if (scope && !(await one(`SELECT a.id FROM ads a WHERE a.id = ? AND ${AD_IN_VENUES_SQL}`, [id, scope, scope, scope]))) throw notFound('Ad');
+    res.json(await getAd(id));
+  }),
+);
 
 // ---- update ----
 const patchSchema = z.object({
@@ -258,6 +276,7 @@ async function mergeRun(adId, patch) {
   const row = await one(
     `SELECT a.*,
        (SELECT GROUP_CONCAT(group_id) FROM ad_targets WHERE ad_id = a.id AND group_id IS NOT NULL) AS g,
+       (SELECT GROUP_CONCAT(venue_id) FROM ad_targets WHERE ad_id = a.id AND venue_id IS NOT NULL) AS vn,
        (SELECT GROUP_CONCAT(device_id) FROM ad_targets WHERE ad_id = a.id AND device_id IS NOT NULL) AS d
      FROM ads a WHERE a.id = ?`,
     [adId],
@@ -274,6 +293,7 @@ async function mergeRun(adId, patch) {
     endTime: timeFromDb(row.end_time),
     targetAll: !!row.target_all,
     groupIds: ids(row.g),
+    venueIds: ids(row.vn),
     deviceIds: ids(row.d),
   };
   const run = { ...cur, ...Object.fromEntries(Object.entries(patch).filter(([, val]) => val !== undefined)) };
@@ -281,8 +301,13 @@ async function mergeRun(adId, patch) {
   if (run.startDate && run.endDate && run.startDate > run.endDate) throw badRequest('Start date must be on or before end date');
   run.groupIds = [...new Set(run.groupIds)];
   run.deviceIds = [...new Set(run.deviceIds)];
-  if (!run.targetAll && !run.groupIds.length && !run.deviceIds.length) {
-    throw badRequest('Choose at least one screen or group, or target all screens');
+  run.venueIds = [...new Set(run.venueIds)];
+  if (!run.targetAll && !run.groupIds.length && !run.deviceIds.length && !run.venueIds.length) {
+    throw badRequest('Choose at least one venue, screen or group, or target all screens');
+  }
+  if (run.venueIds.length) {
+    const n = await one('SELECT COUNT(*) AS n FROM venues WHERE id IN (?)', [run.venueIds]);
+    if (Number(n.n) !== run.venueIds.length) throw badRequest('One or more venues not found');
   }
   if (run.groupIds.length) {
     const n = await one('SELECT COUNT(*) AS n FROM device_groups WHERE id IN (?)', [run.groupIds]);

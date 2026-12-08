@@ -8,16 +8,16 @@ import { dateInTz } from '../services/campaigns.js';
 import { timeFromDb } from '../services/runRules.js';
 
 /**
- * SQL condition: ad `a` targets the device (all screens, its group, or directly).
- * Params: [deviceId, groupId ?? -1].
+ * SQL condition: ad `a` targets the device (all screens, its venue, its group, or directly).
+ * Params: [deviceId, groupId ?? -1, venueId ?? -1].
  */
 export const TARGETS_DEVICE_SQL = `(a.target_all = 1 OR EXISTS (
-  SELECT 1 FROM ad_targets t WHERE t.ad_id = a.id AND (t.device_id = ? OR t.group_id = ?)))`;
+  SELECT 1 FROM ad_targets t WHERE t.ad_id = a.id AND (t.device_id = ? OR t.group_id = ? OR t.venue_id = ?)))`;
 
 /** Load everything a device needs and build its manifest (without URLs). */
 export async function loadManifest(deviceId, now = new Date()) {
   const d = await one(
-    `SELECT d.id, d.group_id, d.sound_enabled, d.volume, d.submission_token, d.submission_enabled, v.timezone
+    `SELECT d.id, d.group_id, d.venue_id, d.sound_enabled, d.volume, d.submission_token, d.submission_enabled, v.timezone
      FROM devices d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.id = ?`,
     [deviceId],
   );
@@ -36,7 +36,7 @@ export async function loadManifest(deviceId, now = new Date()) {
     `SELECT a.*, c.status AS campaign_status, c.start_date AS campaign_start, c.end_date AS campaign_end
      FROM ads a LEFT JOIN campaigns c ON c.id = a.campaign_id
      WHERE a.status = 'ready' AND a.active = 1 AND a.review_status = 'approved' AND ${TARGETS_DEVICE_SQL}`,
-    [d.id, d.group_id ?? -1],
+    [d.id, d.group_id ?? -1, d.venue_id ?? -1],
   );
 
   const ads = rows.map((r) => ({

@@ -64,7 +64,7 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
         <Stat icon={Package} label="App version" value={d.appVersion ?? '—'} />
       </div>
 
-      <div className="grid-2">
+      <div className="grid-2 grid-2-stretch">
         <ScreenshotCard device={d} canEdit={canEdit} reload={reload} />
         <Card title="Commands">
           {canEdit ? (
@@ -90,48 +90,50 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
               Remote reboot isn't available on this screen (the player isn't Android device owner). Use Restart app, or the TV's power.
             </p>
           )}
-          <h3 className="subhead">History</h3>
-          <div className="table-wrap">
-            <table className="table table-compact">
-              <thead><tr><th>Command</th><th>Status</th><th>Created</th><th>Result</th></tr></thead>
-              <tbody>
-                {d.commands.map((c) => (
-                  <tr key={c.id}>
-                    <td>{COMMAND_LABELS[c.type] ?? c.type}</td>
-                    <td><CommandStatusBadge status={c.status} /></td>
-                    <td className="nowrap">{timeAgo(c.createdAt)}</td>
-                    <td className="small muted break">{c.result ? JSON.stringify(c.result) : ''}</td>
-                  </tr>
-                ))}
-                {!d.commands.length && <tr><td colSpan={4} className="muted">No commands sent yet.</td></tr>}
-              </tbody>
-            </table>
-          </div>
         </Card>
+      </div>
+
+      <TvHealthCard device={d} />
+
+      <HealthChart device={d} />
+
+      <div className="grid-2">
+        {canEdit && <WifiCard device={d} reload={reload} />}
+        {canEdit && <SettingsCard device={d} reload={reload} />}
       </div>
 
       {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
 
-      <TvHealthCard device={d} />
-
       <div className="grid-2">
-        {canEdit && <WifiCard device={d} reload={reload} />}
-        <HealthChart device={d} />
-      </div>
-
-      <div className="grid-2">
-        {canEdit && <SettingsCard device={d} reload={reload} />}
         <LoopCard device={d} reload={reload} />
+        <Card title="Device info">
+          <dl className="kv">
+            <dt>Device ID</dt><dd>{d.id}</dd>
+            <dt>Model</dt><dd>{d.model ?? '—'}</dd>
+            <dt>Android</dt><dd>{d.osVersion ?? '—'}</dd>
+            <dt>Registered</dt><dd>{formatDateTime(d.createdAt)}</dd>
+            <dt>Last seen</dt><dd>{formatDateTime(d.lastSeenAt)}</dd>
+          </dl>
+        </Card>
       </div>
 
-      <Card title="Device info">
-        <dl className="kv">
-          <dt>Device ID</dt><dd>{d.id}</dd>
-          <dt>Model</dt><dd>{d.model ?? '—'}</dd>
-          <dt>Android</dt><dd>{d.osVersion ?? '—'}</dd>
-          <dt>Registered</dt><dd>{formatDateTime(d.createdAt)}</dd>
-          <dt>Last seen</dt><dd>{formatDateTime(d.lastSeenAt)}</dd>
-        </dl>
+      <Card title="Command history">
+        <div className="table-wrap">
+          <table className="table table-compact">
+            <thead><tr><th>Command</th><th>Status</th><th>Created</th><th>Result</th></tr></thead>
+            <tbody>
+              {d.commands.map((c) => (
+                <tr key={c.id}>
+                  <td>{COMMAND_LABELS[c.type] ?? c.type}</td>
+                  <td><CommandStatusBadge status={c.status} /></td>
+                  <td className="nowrap">{timeAgo(c.createdAt)}</td>
+                  <td className="small muted break">{c.result ? JSON.stringify(c.result) : ''}</td>
+                </tr>
+              ))}
+              {!d.commands.length && <tr><td colSpan={4} className="muted">No commands sent yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </>
   );
@@ -372,61 +374,112 @@ function TvHealthCard({ device: d }: { device: DeviceDetail }) {
   );
 }
 
-/** Change the TV's Wi-Fi remotely: pick a network it can see (or type a name), set the password. */
+/** Change the TV's Wi-Fi remotely: pick one of the networks the TV can see, enter the password, connect. */
 function WifiCard({ device: d, reload }: { device: DeviceDetail; reload: () => Promise<void> }) {
   const toast = useToast();
   const { busy, error, run } = useAction();
-  const [ssid, setSsid] = useState(d.wifiSsid ?? '');
+  const [selected, setSelected] = useState<string | null>(null); // a scanned name, or OTHER
+  const [other, setOther] = useState('');
   const [password, setPassword] = useState('');
   const [hidden, setHidden] = useState(false);
   const [show, setShow] = useState(false);
+  const OTHER = '\u0000other';
 
   const last = d.commands.find((c) => c.type === 'set_wifi');
   const inFlight = last && (last.status === 'pending' || last.status === 'sent');
-  const known = d.wifiNetworks.some((n) => n.ssid === ssid);
+  const ssid = selected === OTHER ? other.trim() : selected ?? '';
   const pwBad = password.length > 0 && (password.length < 8 || password.length > 63);
+  const bars = (rssi: number) => (rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : 1);
 
-  const apply = async (e: FormEvent) => {
+  const pick = (name: string) => {
+    setSelected(name);
+    setPassword('');
+    setHidden(false);
+  };
+
+  const connect = async (e: FormEvent) => {
     e.preventDefault();
-    if (!ssid.trim() || pwBad) return;
-    const r = await run(() => api.sendCommand(d.id, 'set_wifi', { ssid: ssid.trim(), password, hidden: hidden || (!known && d.wifiNetworks.length > 0) }));
+    if (!ssid || pwBad) return;
+    const r = await run(() => api.sendCommand(d.id, 'set_wifi', { ssid, password, hidden: selected === OTHER && hidden }));
     if (r) {
-      toast('Wi-Fi change sent — the TV applies it within ~30 s');
+      toast(`Connecting the TV to “${ssid}” — it applies within ~30 s`);
       setPassword('');
+      setSelected(null);
       await reload();
     }
   };
 
   return (
-    <Card title="Wi-Fi / network">
+    <Card
+      title="Wi-Fi / network"
+      actions={<Button size="sm" variant="secondary" onClick={() => void reload()}>Refresh list</Button>}
+    >
       <dl className="kv">
         <dt>Connected to</dt><dd>{d.wifiSsid ?? '—'} <span className="muted small">{d.wifiSsid ? signalLabel(d.wifiRssi) : ''}</span></dd>
         <dt>TV IP address</dt><dd>{d.ipAddress ?? '—'}</dd>
       </dl>
-      <form className="form" onSubmit={apply}>
-        {error && <div className="alert alert-error">{error}</div>}
-        <Field label="Wi-Fi name" hint={d.wifiNetworks.length ? 'Pick one the TV can see, or type a name.' : 'Type the network name exactly.'}>
-          <input className="input" list={`wifi-${d.id}`} required maxLength={32} value={ssid} onChange={(e) => setSsid(e.target.value)} placeholder="Network name" autoComplete="off" />
-          <datalist id={`wifi-${d.id}`}>
-            {d.wifiNetworks.map((n) => <option key={n.ssid} value={n.ssid}>{`${n.ssid} (${signalLabel(n.rssi)})`}</option>)}
-          </datalist>
-        </Field>
-        <Field label="Password" hint="Leave empty for an open network. Same name + new password = change the password.">
-          <div className="input-row">
-            <input className="input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="Wi-Fi password" />
-            <Button type="button" size="sm" variant="secondary" onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</Button>
-          </div>
-          {pwBad && <span className="small tone-bad">Wi-Fi passwords are 8–63 characters.</span>}
-        </Field>
-        <label className="switch-row">
-          <input type="checkbox" className="switch" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
-          <span><strong>Hidden network</strong> <span className="small">— the name isn't broadcast</span></span>
-        </label>
-        <div className="form-actions">
-          <Button type="submit" loading={busy || !!inFlight} disabled={!ssid.trim() || pwBad}>{inFlight ? 'Waiting for the TV…' : 'Apply to TV'}</Button>
+
+      <div className="field-label mt">Networks the TV can see</div>
+      {d.wifiNetworks.length ? (
+        <ul className="wifi-list" role="listbox" aria-label="Nearby Wi-Fi networks">
+          {d.wifiNetworks.map((n) => (
+            <li key={n.ssid}>
+              <button type="button" role="option" aria-selected={selected === n.ssid}
+                className={`wifi-item${selected === n.ssid ? ' is-selected' : ''}`} onClick={() => pick(n.ssid)}>
+                <span className="wifi-bars" aria-hidden>
+                  {[1, 2, 3, 4].map((i) => <i key={i} className={i <= bars(n.rssi) ? 'on' : ''} style={{ height: 4 + i * 3 }} />)}
+                </span>
+                <span className="grow wifi-name">{n.ssid}</span>
+                {n.ssid === d.wifiSsid && <Badge tone="ok">Connected</Badge>}
+                <span className="muted small">{n.rssi} dBm</span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" role="option" aria-selected={selected === OTHER}
+              className={`wifi-item${selected === OTHER ? ' is-selected' : ''}`} onClick={() => pick(OTHER)}>
+              <span className="grow wifi-name">Other / hidden network…</span>
+            </button>
+          </li>
+        </ul>
+      ) : (
+        <div className="wifi-empty">
+          <p className="small">
+            No list from the TV yet. It appears after the TV (running app 1.2.0 or newer) sends its next check-in, and needs the
+            TV's location permission. You can still enter a network name below.
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => pick(OTHER)}>Enter a network name</Button>
         </div>
-      </form>
-      <p className="muted small">
+      )}
+
+      {selected && (
+        <form className="form mt" onSubmit={connect}>
+          {error && <div className="alert alert-error">{error}</div>}
+          {selected === OTHER && (
+            <Field label="Wi-Fi name">
+              <input className="input" required autoFocus maxLength={32} value={other} onChange={(e) => setOther(e.target.value)} placeholder="Network name" autoComplete="off" />
+            </Field>
+          )}
+          <Field label={`Password for ${ssid || 'the network'}`} hint="Leave empty for an open network. Same network + new password = change the password.">
+            <div className="input-row">
+              <input className="input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="Wi-Fi password" autoFocus={selected !== OTHER} />
+              <Button type="button" size="sm" variant="secondary" onClick={() => setShow((v) => !v)}>{show ? 'Hide' : 'Show'}</Button>
+            </div>
+            {pwBad && <span className="small tone-bad">Wi-Fi passwords are 8–63 characters.</span>}
+          </Field>
+          {selected === OTHER && (
+            <label className="switch-row">
+              <input type="checkbox" className="switch" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+              <span><strong>Hidden network</strong> <span className="small">— the name isn't broadcast</span></span>
+            </label>
+          )}
+          <div className="form-actions">
+            <Button type="submit" loading={busy || !!inFlight} disabled={!ssid || pwBad}>{inFlight ? 'Waiting for the TV…' : `Connect to ${ssid || 'network'}`}</Button>
+          </div>
+        </form>
+      )}
+
+      <p className="muted small mt">
         The TV must be online to get this. It tests the new network for ~45 s and keeps it only if it can still reach the server;
         otherwise it switches back to the old network. If the TV is already offline, change its Wi-Fi on the TV itself (admin screen).
       </p>
@@ -639,8 +692,10 @@ function LoopCard({ device: d, reload }: { device: DeviceDetail; reload: () => P
 }
 
 /** Does the ad's targeting include this screen (all screens, its group, or directly)? */
-const targetsScreen = (ad: Ad, d: { id: number; groupId: number | null }) =>
-  ad.run.targetAll || ad.run.deviceIds.includes(d.id) || (d.groupId != null && ad.run.groupIds.includes(d.groupId));
+const targetsScreen = (ad: Ad, d: { id: number; groupId: number | null; venueId: number | null }) =>
+  ad.run.targetAll || ad.run.deviceIds.includes(d.id) ||
+  (d.groupId != null && ad.run.groupIds.includes(d.groupId)) ||
+  (d.venueId != null && (ad.run.venueIds ?? []).includes(d.venueId));
 
 /**
  * Pick exactly which ads play on this screen. Ticking adds the screen to the ad's targets (and sets a paused ad
@@ -652,7 +707,7 @@ function ChooseAdsButton({ device: d, onSaved }: { device: DeviceDetail; onSaved
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [ads, setAds] = useState<Ad[] | null>(null);
-  const [screens, setScreens] = useState<{ id: number; groupId: number | null }[]>([]);
+  const [screens, setScreens] = useState<{ id: number; groupId: number | null; venueId: number | null }[]>([]);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -667,7 +722,7 @@ function ChooseAdsButton({ device: d, onSaved }: { device: DeviceDetail; onSaved
       const [a, s] = await Promise.all([api.ads({ status: 'ready' }), api.devices()]);
       const ready = a.items.filter((x) => x.status === 'ready');
       setAds(ready);
-      setScreens(s.items.filter((x) => x.status !== 'pending').map((x) => ({ id: x.id, groupId: x.groupId })));
+      setScreens(s.items.filter((x) => x.status !== 'pending').map((x) => ({ id: x.id, groupId: x.groupId, venueId: x.venueId })));
       setChecked(new Set(ready.filter((x) => targetsScreen(x, d) && x.run.active).map((x) => x.id)));
     } catch (e) {
       setError(errorMessage(e));
@@ -693,8 +748,8 @@ function ChooseAdsButton({ device: d, onSaved }: { device: DeviceDetail; onSaved
     // Remove this screen, keep every other screen the ad currently reaches.
     const others = ad.run.targetAll
       ? screens.filter((s) => s.id !== d.id).map((s) => s.id)
-      : [...new Set([...ad.run.deviceIds, ...screens.filter((s) => s.groupId != null && ad.run.groupIds.includes(s.groupId)).map((s) => s.id)])].filter((id) => id !== d.id);
-    return others.length ? { targetAll: false, groupIds: [], deviceIds: others } : { active: false };
+      : [...new Set([...ad.run.deviceIds, ...screens.filter((s) => (s.groupId != null && ad.run.groupIds.includes(s.groupId)) || (s.venueId != null && (ad.run.venueIds ?? []).includes(s.venueId))).map((s) => s.id)])].filter((id) => id !== d.id);
+    return others.length ? { targetAll: false, groupIds: [], venueIds: [], deviceIds: others } : { active: false };
   };
 
   const save = async () => {

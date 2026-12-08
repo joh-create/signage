@@ -5,6 +5,7 @@ import { ah, parse, badRequest } from '../lib/http.js';
 import * as v from '../lib/validators.js';
 import { GROUP_BY, buildGroupedQuery, buildRawQuery, normalizeRows, totals } from '../services/reports.js';
 import { csvRow } from '../services/csv.js';
+import { screenVenueIds } from '../lib/scope.js';
 
 
 const schema = z.object({
@@ -32,8 +33,10 @@ async function grouped(p) {
 export function reportsRouter(scope = () => ({})) {
   const r = Router();
 
-  const parseQuery = (req) => {
+  const parseQuery = async (req) => {
     const p = { ...parse(schema, req.query), ...scope(req) };
+    const venueIds = await screenVenueIds(req.user);
+    if (venueIds) p.venueIds = venueIds;
     if (p.from > p.to) throw badRequest('from must be on or before to');
     return p;
   };
@@ -41,7 +44,7 @@ export function reportsRouter(scope = () => ({})) {
   r.get(
     '/plays',
     ah(async (req, res) => {
-      const p = parseQuery(req);
+      const p = await parseQuery(req);
       res.json(await grouped({ ...p, groupBy: p.groupBy ?? 'day' }));
     }),
   );
@@ -49,7 +52,7 @@ export function reportsRouter(scope = () => ({})) {
   r.get(
     '/plays.csv',
     ah(async (req, res) => {
-      const p = parseQuery(req);
+      const p = await parseQuery(req);
       const filename = `plays_${p.from}_${p.to}${p.groupBy ? `_by-${p.groupBy}` : ''}.csv`;
       res.set('Content-Type', 'text/csv; charset=utf-8');
       res.set('Content-Disposition', `attachment; filename="${filename}"`);

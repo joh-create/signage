@@ -180,7 +180,10 @@ export interface AdRun {
   endTime: string | null;
   targetAll: boolean;
   groupIds: number[];
+  venueIds: number[];
   deviceIds: number[];
+  /** Server-computed: targets specific places but all of them were deleted, so it plays nowhere. */
+  noScreens?: boolean;
 }
 
 export interface Advertiser {

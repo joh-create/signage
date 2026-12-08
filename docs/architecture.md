@@ -81,8 +81,10 @@ AdRun     { active: boolean,          // live / paused. New uploads: active=true
             startTime: string|null,   // 'HH:MM'; both null = all day; end < start crosses midnight; start == end = all day
             endTime: string|null,
             targetAll: boolean,       // true = every screen
+            venueIds: number[],       // used when targetAll=false: every screen in these venues (incl. added later)
             groupIds: number[],       // used when targetAll=false
-            deviceIds: number[] }     // used when targetAll=false (union with groups)
+            deviceIds: number[],      // used when targetAll=false (union with venues and groups)
+            noScreens: boolean }      // read-only: specific targets chosen but all were deleted -> plays nowhere
 Advertiser { id, name, contactName, email, phone, notes, adCount }
 Campaign  { id, advertiserId, advertiserName, name, startDate, endDate,
             status: 'active'|'paused'|'ended', notes, adCount }

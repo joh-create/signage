@@ -23,6 +23,7 @@ export function ApprovalsPage() {
   const signupCount = useAsync(() => api.signups('pending').then((r) => r.items.length), [tab]);
   const devices = useAsync(() => api.devices(), []);
   const groups = useAsync(() => api.groups(), []);
+  const venues = useAsync(() => api.venues(), []);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Ad | null>(null);
   const [rejecting, setRejecting] = useState<Ad | null>(null);
@@ -35,9 +36,11 @@ export function ApprovalsPage() {
   );
 
   const deviceNames = useMemo(() => new Map((devices.data?.items ?? []).map((d) => [d.id, d.name])), [devices.data]);
+  const venueNames = useMemo(() => new Map((venues.data?.items ?? []).map((v) => [v.id, v.name])), [venues.data]);
   const groupNames = useMemo(() => new Map((groups.data?.items ?? []).map((g) => [g.id, g.name])), [groups.data]);
   const where = (ad: Ad) =>
     screensLabel(ad.run.targetAll, [
+      ...(ad.run.venueIds ?? []).map((id) => `${venueNames.get(id) ?? `Venue #${id}`} (venue)`),
       ...ad.run.groupIds.map((id) => `${groupNames.get(id) ?? `Group #${id}`} (group)`),
       ...ad.run.deviceIds.map((id) => deviceNames.get(id) ?? `Screen #${id}`),
     ], 6);
