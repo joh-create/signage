@@ -66,6 +66,14 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
 
       <div className="grid-2 grid-2-stretch">
         <ScreenshotCard device={d} canEdit={canEdit} reload={reload} />
+        <LoopCard device={d} reload={reload} />
+      </div>
+
+      <TvHealthCard device={d} />
+
+      <HealthChart device={d} />
+
+      <div className="grid-2">
         <Card title="Commands">
           {canEdit ? (
             <div className="button-grid">
@@ -91,21 +99,11 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
             </p>
           )}
         </Card>
-      </div>
-
-      <TvHealthCard device={d} />
-
-      <HealthChart device={d} />
-
-      <div className="grid-2">
         {canEdit && <WifiCard device={d} reload={reload} />}
-        {canEdit && <SettingsCard device={d} reload={reload} />}
       </div>
 
-      {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
-
       <div className="grid-2">
-        <LoopCard device={d} reload={reload} />
+        {canEdit && <SettingsCard device={d} reload={reload} />}
         <Card title="Device info">
           <dl className="kv">
             <dt>Device ID</dt><dd>{d.id}</dd>
@@ -116,6 +114,8 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
           </dl>
         </Card>
       </div>
+
+      {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
 
       <Card title="Command history">
         <div className="table-wrap">
