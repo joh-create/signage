@@ -195,7 +195,8 @@ class CommandExecutor(
             return "failed" to errorJson("could not save '$ssid' on this TV (Android refused the network)")
         }
         val server = settings.serverUrl
-        val joined = waitUntil(WIFI_JOIN_TIMEOUT_MS) { WifiHelper.info(context).ssid == ssid && api.isReachable(server) }
+        // Compare network ids, not names: Android hides the current name without the location permission.
+        val joined = waitUntil(WIFI_JOIN_TIMEOUT_MS) { WifiHelper.currentNetworkId(context) == newId && api.isReachable(server) }
         if (joined) {
             settings.wifiSsid = ssid
             settings.wifiPassword = password
@@ -272,6 +273,6 @@ class CommandExecutor(
 
     private companion object {
         const val AUTO_RETRY_MS = 60 * 60_000L
-        const val WIFI_JOIN_TIMEOUT_MS = 45_000L
+        const val WIFI_JOIN_TIMEOUT_MS = 60_000L
     }
 }

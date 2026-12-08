@@ -1396,3 +1396,5 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 .wifi-bars i { width: 3px; border-radius: 1px; background: var(--slate-300, #cbd5e1); }
 .wifi-bars i.on { background: var(--ok); }
 .wifi-empty { padding: 0.75rem; border: 1px dashed var(--slate-300, #cbd5e1); border-radius: 10px; display: grid; gap: 0.5rem; justify-items: start; }
+
+.access-code { font-family: var(--elb-font-mono, monospace); font-size: 2.4rem; font-weight: 700; letter-spacing: 0.15em; margin: 0.25rem 0 0.75rem; }

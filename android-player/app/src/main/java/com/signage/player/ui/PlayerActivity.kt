@@ -91,7 +91,7 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
             findViewById<ImageView>(R.id.imageB),
         ) { render() }
 
-        // Back never leaves the ads: it asks for the PIN (exit to TV home / settings).
+        // Back never leaves the ads: it asks for the one-time access code (admin screen only).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = showPinDialog()
         })
@@ -274,15 +274,13 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             hint = getString(R.string.pin_hint)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(6))
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.pin_title)
             .setView(input)
-            .setPositiveButton(R.string.pin_exit) { _, _ ->
-                if (checkPin(input.text.toString())) Graph.kiosk.leaveToHome(this)
-            }
-            .setNeutralButton(R.string.pin_settings) { _, _ ->
-                if (checkPin(input.text.toString())) startActivity(Intent(this, AdminActivity::class.java))
+            .setPositiveButton(R.string.pin_settings) { _, _ ->
+                if (checkCode(input.text.toString())) startActivity(Intent(this, AdminActivity::class.java))
             }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -296,22 +294,27 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
     }
 
     /**
-     * The exit PIN set in the dashboard (Settings → Player) wins; without one, the PIN stored on the
-     * TV (default 1234, changeable in the admin screen) is used.
+     * One-time access code (shown to admins in the dashboard, handed to the person at the TV). Checked offline
+     * against the salted hash in the manifest. Each code works once: after use the TV refuses it and tells the
+     * server, which issues a new one. A TV that has never synced (first-time setup) has no code yet and opens.
      */
-    private fun checkPin(pin: String): Boolean {
-        val serverHash = PlayerRuntime.content.value.manifest?.settings?.exitPinHash
-        val ok = pin.isNotEmpty() && if (serverHash != null) {
-            Hashing.sha256(EXIT_PIN_PREFIX + pin) == serverHash
+    private fun checkCode(code: String): Boolean {
+        val s = PlayerRuntime.content.value.manifest?.settings
+        val hash = s?.exitCodeHash
+        val salt = s?.exitCodeSalt
+        val settings = Graph.settings
+        val ok = if (hash == null || salt == null) {
+            true // never paired/synced: nothing to check against yet
         } else {
-            pin == Graph.settings.adminPin
+            code.length == 6 && hash != settings.usedExitCodeHash && Hashing.sha256(salt + code) == hash
         }
+        if (ok && hash != null) settings.usedExitCodeHash = hash
         if (ok) {
             failedPinAttempts = 0
             PlayerRuntime.adminActiveAt = SystemClock.elapsedRealtime()
             return true
         }
-        Toast.makeText(this, R.string.pin_wrong, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (Graph.settings.usedExitCodeHash != null && PlayerRuntime.content.value.manifest?.settings?.exitCodeHash == Graph.settings.usedExitCodeHash) R.string.pin_used else R.string.pin_wrong, Toast.LENGTH_SHORT).show()
         if (++failedPinAttempts >= MAX_PIN_ATTEMPTS) {
             failedPinAttempts = 0
             pinLockedUntil = SystemClock.elapsedRealtime() + PIN_LOCKOUT_MS
@@ -326,8 +329,6 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
     }
 
     private companion object {
-        /** Must match EXIT_PIN_PREFIX in backend/src/data/appSettings.js. */
-        const val EXIT_PIN_PREFIX = "signage-exit-pin:"
         const val RELAUNCH_DELAY_MS = 300L
         val relaunchHandler = Handler(Looper.getMainLooper())
         const val TAPS_REQUIRED = 5

@@ -79,7 +79,6 @@ export type CommandType =
 
 /** Global player settings (Settings → Player). */
 export interface PlayerSettings {
-  exitPinSet: boolean;
   autoUpdate: boolean;
   heartbeatSec: number;
   commandPollSec: number;
@@ -87,7 +86,6 @@ export interface PlayerSettings {
   latestRelease: { id: number; versionCode: number; versionName: string } | null;
 }
 export interface PlayerSettingsUpdate {
-  exitPin?: string | null;
   autoUpdate?: boolean;
   heartbeatSec?: number;
   commandPollSec?: number;
@@ -106,6 +104,8 @@ export interface DeviceDetail extends Device {
   /** Ads targeting this screen (active and ready). */
   ads: Ad[];
   health: TvHealth | null;
+  /** One-time code for the person at the TV (admins only; null for other roles). */
+  exitCode: string | null;
 }
 
 export interface TvHealth {

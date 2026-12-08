@@ -119,6 +119,11 @@ class ApiClient(private val settings: Settings) {
 
     fun commands(): JSONObject = getJson("/device/commands")
 
+    /** Tell the server the one-time admin code with this hash was used, so it issues the next one. */
+    fun exitCodeUsed(hash: String) {
+        postJson("/device/exit-code/used", JSONObject().put("hash", hash))
+    }
+
     fun commandResult(id: Long, status: String, result: JSONObject?) {
         postJson(
             "/device/commands/$id/result",

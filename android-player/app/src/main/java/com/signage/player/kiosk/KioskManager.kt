@@ -100,35 +100,6 @@ class KioskManager(context: Context, private val settings: Settings) {
         safely("stopLockTask") { activity.stopLockTask() }
     }
 
-    /**
-     * Exit PIN accepted: unlock and open the TV's own home screen. The player stays away until it is
-     * opened again from the TV's app list, or the TV wakes from standby / restarts.
-     */
-    fun leaveToHome(activity: Activity) {
-        PlayerRuntime.userExited = true
-        exitLockTask(activity)
-        if (isDeviceOwner()) {
-            safely("home") { dpm.clearPackagePersistentPreferredActivities(admin, ctx.packageName) }
-        }
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val target = ctx.packageManager.queryIntentActivities(home, 0)
-            .map { it.activityInfo }
-            .filter { it.packageName != ctx.packageName }
-            .sortedByDescending { (it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 }
-            .firstOrNull()
-        val intent = if (target != null) {
-            Intent(home).setClassName(target.packageName, target.name)
-        } else {
-            Intent(AndroidSettings.ACTION_SETTINGS) // no other launcher installed
-        }
-        try {
-            activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) {
-            AppLog.w("Could not open the TV home screen: ${e.message}")
-        }
-        AppLog.i("Operator exited to the TV home screen")
-    }
-
     fun lockTaskState(): String {
         val am = ctx.getSystemService(ActivityManager::class.java) ?: return "unknown"
         return when (am.lockTaskModeState) {

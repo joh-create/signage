@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { normalizeServerUrl, COMMAND_TYPES } from '../src/services/commands.js';
-import { hashExitPin, EXIT_PIN_PREFIX } from '../src/data/appSettings.js';
+import { hashExitCode, exitCodeSalt, generateExitCode } from '../src/services/exitCode.js';
 
 test('set_server_url accepts only clean http(s) addresses', () => {
   assert.ok(COMMAND_TYPES.includes('set_server_url'));
@@ -14,9 +14,13 @@ test('set_server_url accepts only clean http(s) addresses', () => {
   }
 });
 
-test('exit PIN hash matches what the TV computes: sha256(prefix + pin) as lowercase hex', () => {
-  const expected = createHash('sha256').update(`signage-exit-pin:4321`, 'utf8').digest('hex');
-  assert.equal(EXIT_PIN_PREFIX, 'signage-exit-pin:');
-  assert.equal(hashExitPin('4321'), expected);
-  assert.notEqual(hashExitPin('4321'), hashExitPin('1234'));
+test('exit code hash matches what the TV computes: sha256(salt + code) as lowercase hex', () => {
+  const expected = createHash('sha256').update('signage-exit-code:7:123456', 'utf8').digest('hex');
+  assert.equal(exitCodeSalt(7), 'signage-exit-code:7:');
+  assert.equal(hashExitCode(7, '123456'), expected);
+  assert.notEqual(hashExitCode(7, '123456'), hashExitCode(8, '123456'));
+});
+
+test('generated exit codes are 6 digits', () => {
+  for (let i = 0; i < 200; i++) assert.match(generateExitCode(), /^\d{6}$/);
 });

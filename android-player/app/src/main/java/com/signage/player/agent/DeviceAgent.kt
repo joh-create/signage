@@ -32,6 +32,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -220,8 +221,24 @@ class DeviceAgent(
     private suspend fun pollCommands() {
         if (!registered) return
         executor.reportPendingUpdateIfAny()
+        syncExitCode()
         handleServerResponse(api.commands())
         commandMutex.withLock { executor.autoUpdateIfNeeded() }
+    }
+
+    /**
+     * One-time admin code bookkeeping: while the code that was used is still the current one, keep telling
+     * the server (it issues the next code); once a different code arrives, forget the used one.
+     */
+    private suspend fun syncExitCode() {
+        val used = settings.usedExitCodeHash ?: return
+        val current = PlayerRuntime.content.value.manifest?.settings?.exitCodeHash
+        if (current != null && current != used) {
+            settings.usedExitCodeHash = null
+            return
+        }
+        withContext(Dispatchers.IO) { api.exitCodeUsed(used) }
+        requestSync(force = false) // pick up the new code's hash
     }
 
     private suspend fun handleServerResponse(resp: JSONObject) {

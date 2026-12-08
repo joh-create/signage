@@ -38,7 +38,6 @@ export function SettingsPage() {
 function PlayerCard({ canEdit }: { canEdit: boolean }) {
   const toast = useToast();
   const { data, error, loading, reload } = useAsync(() => api.playerSettings(), []);
-  const [pin, setPin] = useState('');
   const [timings, setTimings] = useState<{ heartbeatSec: string; commandPollSec: string; manifestPollSec: string } | null>(null);
   const { busy, error: saveError, run } = useAction();
 
@@ -52,11 +51,6 @@ function PlayerCard({ canEdit }: { canEdit: boolean }) {
       await reload();
     }
     return r;
-  };
-
-  const savePin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (await save({ exitPin: pin }, 'Exit PIN saved — screens pick it up within a few minutes')) setPin('');
   };
 
   const saveTimings = async (e: FormEvent) => {
@@ -75,24 +69,11 @@ function PlayerCard({ canEdit }: { canEdit: boolean }) {
       {saveError && <div className="alert alert-error">{saveError}</div>}
       {loading && !s ? <Loading /> : s && (
         <div className="form">
-          <h3 className="subhead">Exit PIN</h3>
+          <h3 className="subhead">Access to the TV</h3>
           <p className="muted small">
-            To leave the player on a TV: press OK on the remote 5 times, enter this PIN, then choose <strong>Exit to TV home</strong>.
-            {s.exitPinSet ? ' A PIN is set.' : ' No PIN set yet — screens use their local PIN (default 1234).'}
+            There is no shared PIN any more. Each screen has its own one-time code on its page (Screens → open a screen → <strong>TV access code</strong>).
+            Give it to the person at the TV; once it is used, a new one is created automatically.
           </p>
-          {canEdit && (
-            <form className="form-row" onSubmit={savePin}>
-              <input className="input" type="password" inputMode="numeric" autoComplete="new-password" placeholder="New PIN (4–8 digits)"
-                pattern="\d{4,8}" required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} />
-              <Button type="submit" variant="primary" loading={busy}>{s.exitPinSet ? 'Change PIN' : 'Set PIN'}</Button>
-              {s.exitPinSet && (
-                <ConfirmButton title="Remove the exit PIN?" message="Screens fall back to their local PIN (default 1234)." danger confirmLabel="Remove"
-                  onConfirm={() => save({ exitPin: null }, 'Exit PIN removed')}>
-                  Remove
-                </ConfirmButton>
-              )}
-            </form>
-          )}
 
           <h3 className="subhead">App updates</h3>
           <label className="switch-row">

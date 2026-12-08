@@ -7,15 +7,14 @@
     <string name="connecting">Connecting…</string>
     <string name="waiting_for_content">Waiting for content</string>
     <string name="admin_title">Administrator</string>
-    <string name="pin_hint">PIN</string>
-    <string name="pin_title">Enter PIN</string>
-    <string name="pin_exit">Exit to TV home</string>
+    <string name="pin_hint">Access code</string>
+    <string name="pin_title">Enter access code</string>
     <string name="pin_settings">Settings</string>
-    <string name="pin_wrong">Wrong PIN</string>
-    <string name="pin_locked">Too many wrong PINs. Try again in 5 minutes.</string>
+    <string name="pin_wrong">Wrong code</string>
+    <string name="pin_used">That code was already used. Ask for a new one.</string>
+    <string name="pin_locked">Too many wrong codes. Try again in 5 minutes.</string>
     <string name="admin_set_home">Set Signage Player as Home (boot into ads)</string>
     <string name="admin_set_home_hint">Pick Signage Player, and tick Always if asked</string>
-    <string name="admin_exit_home">Exit to TV home</string>
     <string name="admin_android_settings">Android settings (hidden screens)</string>
     <string name="admin_open_device_info">About device (press Build number 7 times)</string>
     <string name="admin_open_dev_options">Developer options</string>
@@ -45,10 +44,7 @@
     <string name="admin_sync">Sync now</string>
     <string name="admin_reregister">Re-register screen</string>
     <string name="admin_restart">Restart player</string>
-    <string name="admin_pause_kiosk">Pause kiosk (30 min maintenance)</string>
     <string name="admin_resume_kiosk">Resume kiosk</string>
     <string name="admin_decommission">Remove device owner (decommission)</string>
-    <string name="admin_new_pin">New PIN (4–8 digits)</string>
-    <string name="admin_change_pin">Change PIN</string>
     <string name="admin_close">Close</string>
 </resources>

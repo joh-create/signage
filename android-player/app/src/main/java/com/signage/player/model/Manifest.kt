@@ -47,8 +47,9 @@ data class AgentSettings(
     val sound: Boolean = true,
     /** 0–100 media volume to apply on the TV; null leaves the TV's volume alone. */
     val volume: Int? = null,
-    /** sha256("signage-exit-pin:" + pin) set in the dashboard; null = use the local admin PIN. */
-    val exitPinHash: String? = null,
+    /** One-time admin code for this screen: the TV checks sha256(exitCodeSalt + code) == exitCodeHash. */
+    val exitCodeSalt: String? = null,
+    val exitCodeHash: String? = null,
     /** Latest release the server wants every screen on; null = auto-update off. */
     val autoUpdate: AutoUpdate? = null,
     /** Public form URL for this screen's "scan to advertise" QR; null = don't show a QR. */
@@ -86,7 +87,8 @@ object ManifestParser {
                 manifestPollSec = it.optInt("manifestPollSec", 300).coerceAtLeast(30),
                 sound = it.optBoolean("sound", true),
                 volume = if (it.isNull("volume")) null else it.optInt("volume", -1).takeIf { v -> v in 0..100 },
-                exitPinHash = it.stringOrNull("exitPinHash")?.lowercase()?.takeIf { h -> h.length == 64 },
+                exitCodeSalt = it.stringOrNull("exitCodeSalt"),
+                exitCodeHash = it.stringOrNull("exitCodeHash")?.lowercase()?.takeIf { h -> h.length == 64 },
                 autoUpdate = it.optJSONObject("autoUpdate")?.let { u ->
                     val id = u.optLong("releaseId", 0)
                     val vc = u.optInt("versionCode", 0)

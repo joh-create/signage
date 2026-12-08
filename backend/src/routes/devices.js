@@ -8,6 +8,7 @@ import { DEVICE_SELECT, AD_SELECT, mapDevice, mapHeartbeat, mapCommand, mapAd } 
 import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
 import { normalizePairingCode, isValidPairingCode } from '../services/pairing.js';
 import { screenVenueIds } from '../lib/scope.js';
+import { ensureExitCode, rotateExitCode } from '../data/exitCode.js';
 import { loadHealth } from '../data/health.js';
 import { COMMAND_TYPES } from '../services/commands.js';
 import { createCommands, resolvePayload } from '../data/commands.js';
@@ -98,8 +99,20 @@ r.get(
       heartbeats: heartbeats.map(mapHeartbeat),
       commands: commands.map(mapCommand),
       ads: await Promise.all(ads.map(mapAd)),
+      // Only admins see the one-time code (managers/agents/viewers can read screens but not unlock them).
+      exitCode: req.user?.role === 'admin' ? await ensureExitCode(id) : null,
       health: await loadHealth(await one('SELECT * FROM devices WHERE id = ?', [id])),
     });
+  }),
+);
+
+// Give the person at the TV a fresh code (e.g. the old one was shared by mistake). Admin only (non-GET).
+r.post(
+  '/:id/exit-code',
+  ah(async (req, res) => {
+    const id = idParam(req);
+    await getDevice(id);
+    res.json({ exitCode: await rotateExitCode(id) });
   }),
 );
 

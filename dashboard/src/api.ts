@@ -106,6 +106,7 @@ export const api = {
   updateDevice: (id: number, b: { name?: string; venueId?: number | null; groupId?: number | null; status?: 'active' | 'disabled'; soundEnabled?: boolean; volume?: number | null; submissionEnabled?: boolean }) =>
     patch<Device>(`/devices/${id}`, b),
   deleteDevice: (id: number) => del(`/devices/${id}`),
+  rotateExitCode: (id: number) => post<{ exitCode: string }>(`/devices/${id}/exit-code`),
   rotateSubmissionToken: (id: number) => post<Device>(`/devices/${id}/submission-token`),
   sendCommand: (id: number, type: CommandType, payload?: Record<string, unknown>) =>
     post<Command>(`/devices/${id}/commands`, { type, payload }),

@@ -59,10 +59,14 @@ class Settings(context: Context) {
             prefs.edit().putLong(K_PAIRING_EXPIRES, v).apply()
         }
 
-    var adminPin: String
-        get() = prefs.getString(K_PIN, DEFAULT_PIN) ?: DEFAULT_PIN
+    /**
+     * Hash of the one-time admin code that was just used on this TV. Refused locally until the server has
+     * issued a new code (a manifest with a different hash), and reported to the server until then.
+     */
+    var usedExitCodeHash: String?
+        get() = prefs.getString(K_USED_CODE, null)
         set(v) {
-            prefs.edit().putString(K_PIN, v).commit()
+            prefs.edit().putString(K_USED_CODE, v).commit()
         }
 
     var manifestEtag: String?
@@ -137,7 +141,6 @@ class Settings(context: Context) {
         (prefs.getString(K_EXECUTED, "") ?: "").split(',').mapNotNull { it.toLongOrNull() }
 
     companion object {
-        const val DEFAULT_PIN = "1234"
         private const val MAX_EXECUTED = 200
         private const val K_SERVER = "serverUrl"
         private const val K_TOKEN = "deviceToken"
@@ -145,7 +148,7 @@ class Settings(context: Context) {
         private const val K_REG_SECRET = "registrationSecret"
         private const val K_PAIRING_CODE = "pairingCode"
         private const val K_PAIRING_EXPIRES = "pairingExpiresAt"
-        private const val K_PIN = "adminPin"
+        private const val K_USED_CODE = "usedExitCodeHash"
         private const val K_ETAG = "manifestEtag"
         private const val K_LAST_SYNC = "lastSyncAt"
         private const val K_MAINTENANCE = "maintenanceUntil"

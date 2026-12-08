@@ -3,6 +3,8 @@ import { randomToken } from '../lib/crypto.js';
 import { config } from '../config.js';
 import { requestBaseUrl } from '../lib/requestContext.js';
 import { getAppSettings, latestRelease } from './appSettings.js';
+import { ensureExitCode } from './exitCode.js';
+import { exitCodeSalt, hashExitCode } from '../services/exitCode.js';
 import { buildManifest } from '../services/manifest.js';
 import { dateInTz } from '../services/campaigns.js';
 import { timeFromDb } from '../services/runRules.js';
@@ -72,7 +74,9 @@ export async function loadManifest(deviceId, now = new Date()) {
     manifestPollSec: app.manifestPollSec,
     sound: d.sound_enabled !== 0,
     volume: d.volume ?? null, // 0-100, null = leave the TV volume alone
-    exitPinHash: app.exitPinHash, // null = the screen's local admin PIN applies
+    // One-time admin code (checked offline on the TV): sha256(exitCodeSalt + code). Rotates after each use.
+    exitCodeSalt: exitCodeSalt(d.id),
+    exitCodeHash: hashExitCode(d.id, await ensureExitCode(d.id)),
     autoUpdate: release ? { releaseId: release.id, versionCode: release.version_code } : null,
     // Per-screen QR target: the player shows this as a "scan to advertise" code. null = disabled.
     submissionUrl:

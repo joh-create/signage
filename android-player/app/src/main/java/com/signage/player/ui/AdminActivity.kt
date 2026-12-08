@@ -46,7 +46,6 @@ class AdminActivity : AppCompatActivity() {
         val serverUrl = findViewById<EditText>(R.id.serverUrl).apply { setText(settings.serverUrl) }
         val wifiSsid = findViewById<EditText>(R.id.wifiSsid).apply { setText(settings.wifiSsid.orEmpty()) }
         val wifiPassword = findViewById<EditText>(R.id.wifiPassword)
-        val newPin = findViewById<EditText>(R.id.newPin)
 
         findViewById<Button>(R.id.btnSaveServer).setOnClickListener {
             val url = serverUrl.text.toString().trim().trimEnd('/')
@@ -94,28 +93,10 @@ class AdminActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnRestart).setOnClickListener { Restarter.restartApp(this) }
 
-        findViewById<Button>(R.id.btnPauseKiosk).setOnClickListener {
-            settings.maintenanceUntil = System.currentTimeMillis() + MAINTENANCE_MS
-            Graph.kiosk.applyPolicies() // relaxed: status bar + USB debugging allowed
-            Graph.kiosk.exitLockTask(this)
-            toast("Kiosk paused for 30 minutes")
-        }
-
         findViewById<Button>(R.id.btnResumeKiosk).setOnClickListener {
             settings.maintenanceUntil = 0
             Graph.kiosk.applyPolicies()
             finish() // player resumes and re-enters lock task
-        }
-
-        findViewById<Button>(R.id.btnChangePin).setOnClickListener {
-            val pin = newPin.text.toString()
-            if (pin.length !in 4..8 || !pin.all { it.isDigit() }) {
-                toast("PIN must be 4–8 digits")
-            } else {
-                settings.adminPin = pin
-                newPin.text.clear()
-                toast("PIN changed")
-            }
         }
 
         findViewById<Button>(R.id.btnDecommission).setOnClickListener {
@@ -167,11 +148,6 @@ class AdminActivity : AppCompatActivity() {
                 ) + stockSettings(AndroidSettings.ACTION_SETTINGS),
             )
             toast(getString(R.string.admin_set_home_hint))
-        }
-
-        findViewById<Button>(R.id.btnExitHome).setOnClickListener {
-            Graph.kiosk.leaveToHome(this)
-            finish()
         }
 
         lifecycleScope.launch {

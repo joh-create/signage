@@ -11,6 +11,7 @@ import { finalizeManifest } from '../services/manifest.js';
 import { loadManifest } from '../data/manifest.js';
 import { deliverCommands } from '../data/commands.js';
 import { markSeen } from '../data/devices.js';
+import { consumeExitCode } from '../data/exitCode.js';
 import { mediaUrl, presignGet, putObject } from '../storage.js';
 
 const r = Router();
@@ -169,6 +170,16 @@ r.post(
     );
     const built = await loadManifest(req.device.id, now);
     res.json({ manifestVersion: built.version, commands: await deliverCommands(req.device.id, now) });
+  }),
+);
+
+// The TV used its one-time admin code: issue the next one.
+r.post(
+  '/exit-code/used',
+  ah(async (req, res) => {
+    const b = parse(z.object({ hash: z.string().regex(/^[0-9a-fA-F]{64}$/) }), req.body);
+    await consumeExitCode(req.device.id, b.hash);
+    res.json({ ok: true }); // idempotent: a repeated report changes nothing
   }),
 );
 

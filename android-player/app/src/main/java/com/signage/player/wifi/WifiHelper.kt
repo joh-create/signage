@@ -24,7 +24,13 @@ object WifiHelper {
             ?: return Info(null, null)
         val ci = wm.connectionInfo ?: return Info(null, null)
         if (ci.networkId == -1) return Info(null, null)
-        val ssid = ci.ssid?.removeSurrounding("\"")?.takeUnless { it.isBlank() || it == UNKNOWN_SSID }
+        var ssid = ci.ssid?.removeSurrounding("\"")?.takeUnless { it.isBlank() || it == UNKNOWN_SSID }
+        if (ssid == null) {
+            // Without the location permission Android hides the name; look it up from the saved network instead.
+            ssid = runCatching {
+                wm.configuredNetworks?.firstOrNull { it.networkId == ci.networkId }?.SSID?.removeSurrounding("\"")
+            }.getOrNull()?.takeUnless { it.isBlank() || it == UNKNOWN_SSID }
+        }
         return Info(ssid, ci.rssi)
     }
 

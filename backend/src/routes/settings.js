@@ -1,4 +1,4 @@
-// Global player settings: exit PIN, auto-update, sync timings. See data/appSettings.js.
+// Global player settings: auto-update, sync timings. See data/appSettings.js.
 import { Router } from 'express';
 import { z } from 'zod';
 import { ah, parse } from '../lib/http.js';
@@ -10,7 +10,6 @@ async function current() {
   const s = await getAppSettings();
   const rel = await latestRelease();
   return {
-    exitPinSet: !!s.exitPinHash,
     autoUpdate: s.autoUpdate,
     heartbeatSec: s.heartbeatSec,
     commandPollSec: s.commandPollSec,
@@ -21,7 +20,6 @@ async function current() {
 
 const schema = z
   .object({
-    exitPin: z.string().regex(/^\d{4,8}$/, 'PIN must be 4–8 digits').nullable(),
     autoUpdate: z.boolean(),
     heartbeatSec: z.number().int().min(30).max(3600),
     commandPollSec: z.number().int().min(10).max(600),

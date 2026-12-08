@@ -103,7 +103,7 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
       </div>
 
       <div className="grid-2">
-        {canEdit && <SettingsCard device={d} reload={reload} />}
+        <AccessCodeCard device={d} reload={reload} />
         <Card title="Device info">
           <dl className="kv">
             <dt>Device ID</dt><dd>{d.id}</dd>
@@ -115,7 +115,10 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
         </Card>
       </div>
 
-      {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
+      <div className="grid-2">
+        {canEdit && <SettingsCard device={d} reload={reload} />}
+        {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
+      </div>
 
       <Card title="Command history">
         <div className="table-wrap">
@@ -480,7 +483,7 @@ function WifiCard({ device: d, reload }: { device: DeviceDetail; reload: () => P
       )}
 
       <p className="muted small mt">
-        The TV must be online to get this. It tests the new network for ~45 s and keeps it only if it can still reach the server;
+        The TV must be online to get this. It tests the new network for up to ~60 s and keeps it only if it can still reach the server;
         otherwise it switches back to the old network. If the TV is already offline, change its Wi-Fi on the TV itself (admin screen).
       </p>
       {last && last.status !== 'pending' && last.status !== 'sent' && (
@@ -488,6 +491,32 @@ function WifiCard({ device: d, reload }: { device: DeviceDetail; reload: () => P
           Last change: {last.status}{last.status === 'failed' && last.result && 'error' in last.result ? ` — ${String(last.result.error)}` : ''} ({timeAgo(last.completedAt ?? last.createdAt)})
         </p>
       )}
+    </Card>
+  );
+}
+
+/** One-time code for the person at the TV: needed to leave the player or open its hidden admin screen. */
+function AccessCodeCard({ device: d, reload }: { device: DeviceDetail; reload: () => Promise<void> }) {
+  const toast = useToast();
+  if (d.exitCode == null) return null;
+  const rotate = async () => {
+    await api.rotateExitCode(d.id);
+    toast('New code generated');
+    await reload();
+  };
+  return (
+    <Card title="TV access code">
+      <div className="access-code" aria-label={`Access code ${d.exitCode}`}>{d.exitCode.replace(/(\d{3})(\d{3})/, '$1 $2')}</div>
+      <p className="muted small">
+        Tell this to the person at the TV. On the remote press <strong>OK 5 times</strong>, type the code, then choose{' '}
+        <em>Settings</em> (Wi-Fi, server…) or <em>Exit to TV home</em>. It works <strong>once</strong>; a new code appears here
+        automatically after it's used (within a minute or so once the TV is online).
+      </p>
+      <div className="form-actions">
+        <ConfirmButton size="sm" variant="secondary" title="Generate a new code?" message="The current code stops working immediately." confirmLabel="Generate" onConfirm={rotate}>
+          Generate new code
+        </ConfirmButton>
+      </div>
     </Card>
   );
 }
