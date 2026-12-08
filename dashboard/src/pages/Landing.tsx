@@ -1,14 +1,13 @@
-import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, ChevronDown, MapPin, Monitor, PlayCircle, Radio } from 'lucide-react';
+import { ArrowRight, BadgeCheck, MapPin, Monitor, Radio } from 'lucide-react';
 import { MotionConfig, motion, useScroll, useTransform } from 'framer-motion';
 import { API_URL } from '../api';
 import { BRAND, BRAND_TAGLINE } from '../components/common';
 import { SiteNav } from '../components/landing/SiteNav';
 import { SiteFooter } from '../components/landing/SiteFooter';
-import { HeroScene } from '../components/landing/HeroScene';
-import { CustomCursor, Magnetic, ParallaxScene, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
-import { HeroBackground } from '../components/landing/HeroBackground';
+import { PinnedHero } from '../components/landing/pinned/PinnedHero';
+import { CustomCursor, Magnetic, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
 import { CtaMiniDash, FinalCtaTv } from '../components/landing/FinalCtaTv';
 import { ProofBand, type StatItem } from '../components/landing/TrustStats';
 import { HowItWorks } from '../components/landing/HowItWorks';
@@ -22,10 +21,8 @@ import {
   usePrefersReducedMotion,
   useReveal,
   useSpotlight,
-  useTween,
   useVisibilityActive,
 } from '../components/landing/motion';
-import { AVATAR_STACK } from '../components/landing/data';
 import { STAT_FALLBACKS } from '../components/landing/site';
 import { MAX_UPLOAD_BYTES } from '../media';
 import '../design-tokens.css';
@@ -64,7 +61,6 @@ const RAIL_HIDE_ON = ['#get-started', '.ft-ribbons', '.ft-marquee', '.lp-footer'
 
 const CTA_VENUES = ['Cafés', 'Salons', 'Gyms', 'Clinics', 'Malls'];
 
-const HERO_WORDS = ['Put', 'your', 'brand', 'on', 'the', 'screens', 'your', 'customers'];
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 const DASH_NOTES = [
@@ -117,34 +113,20 @@ function DashEntrance({ children }: { children: ReactNode }) {
 /** Public home page; "Client login" leads to the sign-in page. */
 export function LandingPage() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const heroRef = useRef<HTMLElement>(null);
   const dashRef = useRef<HTMLElement>(null);
   const ctaRef = useRef<HTMLElement>(null);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [countReady, setCountReady] = useState(false);
-  const [howRipple, setHowRipple] = useState<{ id: number; x: number; y: number } | null>(null);
 
   const [ctaRevealRef, ctaSeen] = useInView<HTMLDivElement>(0.2);
 
   const reduced = usePrefersReducedMotion();
   const isMobile = useMediaQuery('(max-width: 767px)');
-  const heroActive = useVisibilityActive(heroRef);
   const dashActive = useVisibilityActive(dashRef);
   const ctaActive = useVisibilityActive(ctaRef);
-  const trustedCount = useTween(40, reduced || countReady, 1000);
 
   useReveal(rootRef);
   useSpotlight(rootRef);
   useSmoothScroll();
-
-  useEffect(() => {
-    if (reduced) {
-      setCountReady(true);
-      return;
-    }
-    const t = window.setTimeout(() => setCountReady(true), 880);
-    return () => window.clearTimeout(t);
-  }, [reduced]);
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -154,13 +136,6 @@ export function LandingPage() {
       document.title = prevTitle;
     };
   }, []);
-
-  const triggerHowRipple = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (reduced) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    setHowRipple({ id: Date.now(), x: e.clientX - r.left, y: e.clientY - r.top });
-    window.setTimeout(() => setHowRipple(null), 520);
-  };
 
   // Real network numbers where the API has them; placeholders otherwise (see site.ts).
   const statItems: StatItem[] = [
@@ -179,144 +154,8 @@ export function LandingPage() {
       <ProgressRail sections={RAIL} hideOn={RAIL_HIDE_ON} />
 
       <main id="main" tabIndex={-1}>
-        {/* ================= Hero (dark mesh) ================= */}
-        <MotionConfig reducedMotion="user">
-          <section
-            ref={heroRef}
-            className={`lp-hero elb-dark ${!heroActive || reduced ? 'is-paused' : ''}`}
-            id="top"
-            tabIndex={-1}
-            aria-labelledby="hero-title"
-          >
-            <HeroBackground heroRef={heroRef} active={heroActive} />
-            <ParallaxScene target={heroRef} active={heroActive}>
-            <div className="lp-container lp-hero-inner">
-              <div className="lp-hero-copy">
-                <h1 id="hero-title" className="lp-display">
-                  {HERO_WORDS.map((word, i) => (
-                    <span key={`${word}-${i}`} className="lp-word-mask">
-                      <motion.span
-                        className="lp-word-inner"
-                        initial={reduced ? false : { y: '105%', opacity: 0 }}
-                        animate={{ y: '0%', opacity: 1 }}
-                        transition={{ duration: 0.26, delay: reduced ? 0 : 0.06 + i * 0.07, ease: EASE_OUT }}
-                      >
-                        {word}
-                      </motion.span>
-                    </span>
-                  )).reduce<ReactNode[]>((acc, el, i) => (i === 0 ? [el] : [...acc, ' ', el]), [])}{' '}
-                  <span className="lp-word-mask lp-word-em-wrap">
-                    <motion.em
-                      className="lp-word-inner lp-hero-em-sweep"
-                      initial={reduced ? false : { y: '105%', opacity: 0 }}
-                      animate={{ y: '0%', opacity: 1 }}
-                      transition={{ duration: 0.26, delay: reduced ? 0 : 0.06 + HERO_WORDS.length * 0.07, ease: EASE_OUT }}
-                    >
-                      see.
-                    </motion.em>
-                    <svg className="lp-hero-underline" viewBox="0 0 120 14" fill="none" aria-hidden="true">
-                      <motion.path
-                        d="M3 10.5C32 3.5 84 2.5 117 8.5"
-                        pathLength={1}
-                        strokeDasharray="1"
-                        stroke="url(#lp-hero-ul-grad)"
-                        strokeWidth="3.2"
-                        strokeLinecap="round"
-                        initial={reduced ? false : { strokeDashoffset: 1, opacity: 0 }}
-                        animate={{ strokeDashoffset: 0, opacity: 1 }}
-                        transition={{ duration: 0.28, delay: reduced ? 0 : 0.78, ease: EASE_OUT }}
-                      />
-                      <defs>
-                        <linearGradient id="lp-hero-ul-grad" x1="0" y1="0" x2="120" y2="0" gradientUnits="userSpaceOnUse">
-                          <stop offset="0%" stopColor="#9B7AF1" />
-                          <stop offset="55%" stopColor="#D8C4FF" />
-                          <stop offset="100%" stopColor="#6EE7B7" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                  </span>
-                </h1>
-
-                <motion.p
-                  className="lp-lead lp-hero-lead"
-                  initial={reduced ? false : { opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.26, delay: reduced ? 0 : 0.44, ease: EASE_OUT }}
-                >
-                  Upload a photo or video, we approve it, and it plays on TV screens in busy places. Track every single play from your own portal.
-                </motion.p>
-
-                <motion.div
-                  className="lp-cta-row"
-                  initial={reduced ? false : { opacity: 0, y: 14, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 24, delay: 0.56 }}
-                >
-                  <Magnetic strength={6}>
-                    <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg lp-btn-glow lp-btn-arrow lp-hero-cta-primary">
-                      <span className="lp-cta-ring-border" aria-hidden />
-                      <span className="lp-btn-shimmer" aria-hidden />
-                      <span className="lp-cta-label">Start advertising</span>
-                      <ArrowRight size={18} aria-hidden />
-                    </Link>
-                  </Magnetic>
-                  <a
-                    href="#how"
-                    className="lp-btn lp-btn-ghost lp-btn-lg lp-hero-cta-how"
-                    onClick={triggerHowRipple}
-                  >
-                    {howRipple && (
-                      <span
-                        key={howRipple.id}
-                        className="lp-btn-ripple"
-                        style={{ left: howRipple.x, top: howRipple.y }}
-                        aria-hidden
-                      />
-                    )}
-                    <PlayCircle className="lp-how-play-ico" size={18} aria-hidden />
-                    <span>How it works</span>
-                  </a>
-                </motion.div>
-
-                <div className="lp-hero-proof">
-                  <div className="lp-avatars">
-                    <span className="lp-avatar-stack" aria-hidden>
-                      {AVATAR_STACK.map((a, i) => (
-                        <motion.span
-                          key={a}
-                          className={`lp-av lp-av-${i}`}
-                          initial={reduced ? false : { scale: 0, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={
-                            reduced
-                              ? { duration: 0 }
-                              : { type: 'spring', stiffness: 420, damping: 20, delay: 0.68 + i * 0.055 }
-                          }
-                        >
-                          {a}
-                        </motion.span>
-                      ))}
-                    </span>
-                    <span>
-                      Trusted by <b>{Math.round(trustedCount)}+</b> local brands
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="lp-hero-visual">
-                <HeroScene active={heroActive && !reduced} />
-              </div>
-            </div>
-            </ParallaxScene>
-            <a
-              href="#proof"
-              className="lp-arc-btn"
-              aria-label="Scroll down to ELB in numbers"
-            >
-              <ChevronDown size={22} aria-hidden />
-            </a>
-          </section>
-        </MotionConfig>
+        {/* ================= Hero (pinned, scroll-driven; see components/landing/pinned) ================= */}
+        <PinnedHero />
 
         {/* ================= Proof counters + brand marquee (off-white) ================= */}
         <ProofBand stats={statItems} />
