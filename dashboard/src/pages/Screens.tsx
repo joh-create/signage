@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowUpDown, Monitor, MoreVertical, Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../api';
+import { api, errorMessage } from '../api';
 import { useAuth } from '../auth';
 import { useAction, useAsync } from '../hooks';
 import { useLookups, type Lookups } from '../lookups';
@@ -48,6 +48,8 @@ export function ScreensPage() {
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
   const [menuId, setMenuId] = useState<number | null>(null);
+  // The menu is positioned on screen (fixed) so the table's scroll area can't clip it.
+  const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; right: number }>({ right: 0 });
   const bulk = useAction();
   const navigate = useNavigate();
 
@@ -118,6 +120,18 @@ export function ScreensPage() {
       toast(`${COMMAND_LABELS[bulkType]} queued for ${r.items.length} screen(s)`);
       setBulkType('');
       setSelected([]);
+    }
+  };
+
+  const removeScreen = async (id: number, name: string) => {
+    setMenuId(null);
+    if (!window.confirm(`Delete "${name}"? Its history is removed and the TV must be paired again.`)) return;
+    try {
+      await api.deleteDevice(id);
+      toast('Screen deleted');
+      await reload();
+    } catch (e) {
+      toast(errorMessage(e), 'error');
     }
   };
 
@@ -225,13 +239,17 @@ export function ScreensPage() {
                         aria-expanded={menuId === d.id}
                         onClick={(e) => {
                           e.stopPropagation();
+                          const r = e.currentTarget.getBoundingClientRect();
+                          const right = window.innerWidth - r.right;
+                          // Not enough room below: open upwards.
+                          setMenuPos(window.innerHeight - r.bottom < 240 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right });
                           setMenuId((cur) => (cur === d.id ? null : d.id));
                         }}
                       >
                         <MoreVertical size={16} aria-hidden />
                       </button>
                       {menuId === d.id && (
-                        <div className="kebab-menu" role="menu">
+                        <div className="kebab-menu kebab-fixed" role="menu" style={menuPos}>
                           <button type="button" role="menuitem" onClick={() => { setMenuId(null); navigate(`/screens/${d.id}`); }}>
                             View screen
                           </button>
@@ -242,6 +260,9 @@ export function ScreensPage() {
                               </button>
                               <button type="button" role="menuitem" onClick={() => quickCmd(d.id, 'restart_app')}>
                                 Restart app
+                              </button>
+                              <button type="button" role="menuitem" className="kebab-danger" onClick={() => removeScreen(d.id, d.name || `Device #${d.id}`)}>
+                                Delete screen
                               </button>
                             </>
                           )}

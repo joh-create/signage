@@ -1275,6 +1275,7 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
   background: transparent; font: inherit; font-size: 13px; font-weight: 500; color: var(--foreground); cursor: pointer;
 }
 .kebab-menu button:hover { background: var(--muted); }
+.kebab-menu.kebab-fixed { position: fixed; top: auto; right: auto; }
 .kebab-menu .kebab-danger { color: var(--bad); }
 .kebab-menu .kebab-danger:hover { background: var(--bad-soft); }
 

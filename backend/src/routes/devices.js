@@ -42,6 +42,8 @@ r.get(
     else if (f.status === 'offline') where.push("d.status = 'active' AND d.online = 0");
     else if (f.status) where.push('d.status = ?') && vals.push(f.status);
     if (f.q) where.push('d.name LIKE ?') && vals.push(`%${f.q}%`);
+    // A TV that registered but was never paired shows only while its pairing code is still valid.
+    where.push("NOT (d.status = 'pending' AND d.pairing_expires_at < ?)") && vals.push(new Date());
     const rows = await query(
       `${DEVICE_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY d.status = 'pending' DESC, d.name`,
       vals,
