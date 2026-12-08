@@ -5,7 +5,6 @@ import { ArrowRight, CalendarRange, Monitor, Palette, type LucideIcon } from 'lu
 import { SectionHead } from './SectionHead';
 import { usePrefersReducedMotion, useTween } from './motion';
 import { EASE_OUT, LandIn, useLanded } from './kit';
-import { TYPICAL_CAMPAIGN } from './site';
 
 const FACTORS: { key: string; icon: LucideIcon; title: string; text: string; detail: string }[] = [
   { key: 'screens', icon: Monitor, title: 'Screens', text: 'How many, and in which locations', detail: 'Busier locations reach more people. Pick one screen near your shop or a whole cluster across the city.' },
@@ -132,11 +131,6 @@ export function Pricing() {
           </div>
           </LandIn>
         </div>
-        <p className="quote-typical">
-          <span className="lp-live-dot" aria-hidden />
-          Typical campaign: <b>~₹{TYPICAL_CAMPAIGN.amount.toLocaleString('en-IN')} / {TYPICAL_CAMPAIGN.per}</b>
-          <small>estimate</small>
-        </p>
         </div>
       </div>
     </section>

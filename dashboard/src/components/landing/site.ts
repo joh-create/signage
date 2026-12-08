@@ -91,9 +91,3 @@ export const STAT_FALLBACKS = {
   locations: 45,
   approved: 1800,
 };
-
-/**
- * Typical-campaign chip on the pricing card. PLACEHOLDER: replace with a real figure from the
- * sales team before launch (shown to visitors as an estimate).
- */
-export const TYPICAL_CAMPAIGN = { amount: 4999, per: 'week' };

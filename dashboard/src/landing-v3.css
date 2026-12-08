@@ -344,19 +344,9 @@
 @keyframes quote-spin { to { rotate: 360deg; } }
 @keyframes quote-glow { 0%, 100% { box-shadow: 0 10px 30px -12px rgb(124 58 237 / 0.55); } 50% { box-shadow: 0 14px 44px -8px rgb(192 38 211 / 0.75); } }
 
-/* Typical campaign chip, drifts slowly under the card */
-.quote-typical {
-  position: absolute; left: 50%; bottom: -22px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 -150px; width: 300px; justify-content: center;
-  padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid rgba(11, 6, 24, 0.08); box-shadow: 0 16px 36px -20px rgb(60 30 140 / 0.55);
-  font-size: 0.875rem; color: var(--elb-text-body); white-space: nowrap; animation: sc-card-drift 17s ease-in-out infinite alternate;
-}
-.quote-typical b { color: var(--elb-ink-950); }
-.quote-typical small { font-family: var(--elb-font-mono); font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 6px; border-radius: 99px; background: #fef3c7; color: #92400e; }
-@media (max-width: 479px) { .quote-typical { position: relative; left: auto; bottom: auto; margin: 16px auto 0; display: flex; width: fit-content; } }
-
 /* ---------- Reduced motion: everything visible, nothing drifts ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .lp .sc-drift, .lp .sc .tv-card, .quote-aura, .lp .quote-cta, .lp .quote-cta::before, .quote-typical,
+  .lp .sc-drift, .lp .sc .tv-card, .quote-aura, .lp .quote-cta, .lp .quote-cta::before,
   .lp .bento-pin { transform: none; }
 }
 
