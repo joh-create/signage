@@ -244,7 +244,7 @@ class CommandExecutor(
         if (joined) {
             settings.wifiSsid = ssid
             settings.wifiPassword = password
-            report(cmd.id, "done", JSONObject().put("ssid", ssid).put("ip", WifiHelper.ipAddress(context) ?: JSONObject.NULL))
+            reportAfterSwitch(cmd.id, "done", JSONObject().put("ssid", ssid).put("ip", WifiHelper.ipAddress(context) ?: JSONObject.NULL))
             return null
         }
 
@@ -272,8 +272,27 @@ class CommandExecutor(
         }
         val msg = "could not connect to '$ssid': $reason [${seen.joinToString(",")}]; " +
             if (back) "kept the previous network" else "could not return to the previous network either"
-        report(cmd.id, "failed", errorJson(msg))
+        reportAfterSwitch(cmd.id, "failed", errorJson(msg))
         return null
+    }
+
+    /**
+     * Report a Wi-Fi switch result. Connections opened on the old network are dead, so drop them first and
+     * retry a few times: this report must not get lost (the server would resend the command as a duplicate).
+     */
+    private suspend fun reportAfterSwitch(id: Long, status: String, result: JSONObject?) {
+        repeat(6) { attempt ->
+            api.resetConnections()
+            try {
+                withContext(Dispatchers.IO) { api.commandResult(id, status, result) }
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("Wi-Fi result report attempt ${attempt + 1} failed: ${e.message}")
+            }
+            delay(4_000)
+        }
     }
 
     private suspend fun waitUntil(timeoutMs: Long, check: () -> Boolean): Boolean {

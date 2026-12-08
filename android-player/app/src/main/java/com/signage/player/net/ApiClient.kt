@@ -169,6 +169,12 @@ class ApiClient(private val settings: Settings) {
         "${e.javaClass.simpleName}: ${e.message?.take(60) ?: ""}"
     }
 
+    /** Drop pooled connections: after a network switch they still point at the old network and only time out. */
+    fun resetConnections() {
+        http.connectionPool.evictAll()
+        downloadHttp.connectionPool.evictAll()
+    }
+
     /** Returns null when no release is available (404). */
     fun appUpdate(releaseId: Long?): JSONObject? = try {
         getJson("/device/app-update" + (releaseId?.let { "?releaseId=$it" } ?: ""))
