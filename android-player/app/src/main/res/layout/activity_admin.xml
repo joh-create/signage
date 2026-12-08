@@ -49,24 +49,6 @@
             android:layout_height="wrap_content"
             android:text="@string/admin_open_unknown_sources" />
 
-        <Button
-            android:id="@+id/btnDeviceInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_device_info" />
-
-        <Button
-            android:id="@+id/btnDevOptions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_dev_options" />
-
-        <Button
-            android:id="@+id/btnAndroidSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_open_android_settings" />
-
         <TextView
             style="@style/TextAppearance.AppCompat.Title"
             android:layout_width="wrap_content"
@@ -85,39 +67,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/admin_restart" />
-
-        <Button
-            android:id="@+id/btnReRegister"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_reregister" />
-
-        <Button
-            android:id="@+id/btnResumeKiosk"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_resume_kiosk" />
-
-        <TextView
-            style="@style/TextAppearance.AppCompat.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/admin_server" />
-
-        <EditText
-            android:id="@+id/serverUrl"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/admin_server"
-            android:importantForAutofill="no"
-            android:inputType="textUri" />
-
-        <Button
-            android:id="@+id/btnSaveServer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/admin_save_server" />
 
         <TextView
             style="@style/TextAppearance.AppCompat.Title"
@@ -147,13 +96,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/admin_wifi_save" />
-
-        <Button
-            android:id="@+id/btnDecommission"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/admin_decommission" />
 
         <TextView
             style="@style/TextAppearance.AppCompat.Headline"

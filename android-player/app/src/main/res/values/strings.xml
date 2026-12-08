@@ -15,12 +15,9 @@
     <string name="pin_locked">Too many wrong codes. Try again in 5 minutes.</string>
     <string name="admin_set_home">Set Signage Player as Home (boot into ads)</string>
     <string name="admin_set_home_hint">Pick Signage Player, and tick Always if asked</string>
-    <string name="admin_android_settings">Android settings (hidden screens)</string>
-    <string name="admin_open_device_info">About device (press Build number 7 times)</string>
-    <string name="admin_open_dev_options">Developer options</string>
+    <string name="admin_android_settings">Setup shortcuts</string>
     <string name="admin_open_overlay">Display over other apps</string>
     <string name="admin_open_unknown_sources">Install unknown apps</string>
-    <string name="admin_open_android_settings">All Android settings</string>
     <string name="admin_screen_missing">This TV does not have that screen</string>
     <string name="accessibility_desc">Keeps the ads on screen: when the TV home appears, Signage Player comes back automatically. No effect on anything else.</string>
     <string name="admin_open_accessibility">Launcher lock (Accessibility) — removes boot delay</string>
@@ -34,17 +31,12 @@
     <string name="autostart_later">Later</string>
 
     <string name="admin_status">Status</string>
-    <string name="admin_server">Server URL</string>
-    <string name="admin_save_server">Save server</string>
     <string name="admin_wifi">Wi-Fi</string>
     <string name="admin_wifi_ssid">Network name (SSID)</string>
     <string name="admin_wifi_password">Password</string>
     <string name="admin_wifi_save">Save &amp; connect</string>
     <string name="admin_actions">Actions</string>
     <string name="admin_sync">Sync now</string>
-    <string name="admin_reregister">Re-register screen</string>
     <string name="admin_restart">Restart player</string>
-    <string name="admin_resume_kiosk">Resume kiosk</string>
-    <string name="admin_decommission">Remove device owner (decommission)</string>
     <string name="admin_close">Close</string>
 </resources>

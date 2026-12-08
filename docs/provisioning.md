@@ -31,11 +31,12 @@ Package: `com.signage.player`. Admin component: `com.signage.player/.kiosk.Admin
    ```
 
    Expected output: `Success: Device owner set to package ComponentInfo{com.signage.player/...AdminReceiver}`.
-5. Optional: set the server before first launch, so you don't have to type it on the screen:
-   start the app, open the hidden admin screen (5 taps top-left, PIN `1234`) → *Server URL* → Save.
+5. The server address is built into the APK (`-PplayerServerUrl=https://your-server`); the hidden admin screen no longer
+   has a Server URL field. Method B can also set it through the QR admin extras.
 6. Launch it: `adb shell am start -n com.signage.player/.ui.PlayerActivity`, or just reboot.
    The screen locks and shows a pairing code. Claim it in the dashboard.
-7. Change the admin PIN.
+7. The hidden admin screen is protected by a one-time code per screen (dashboard → the screen's page → *TV access code*).
+   There is no shared PIN.
 
 Release builds disable USB debugging once policies are applied. Plan any further ADB work before step 6, or use
 maintenance mode later (see below).
@@ -131,7 +132,7 @@ Keep one QR per Wi-Fi network/venue if you embed Wi-Fi credentials. Treat the im
 3. Scan the QR code. The device joins Wi-Fi, downloads the APK, verifies the checksum, and sets the player as Device Owner.
 4. On Android 10+ the system calls the player's `GET_PROVISIONING_MODE` (answered: fully managed) and
    `ADMIN_POLICY_COMPLIANCE` (kiosk policies applied) activities. Setup finishes and the player starts automatically.
-5. A pairing code appears. Claim the screen in the dashboard, then change the admin PIN.
+5. A pairing code appears. Claim the screen in the dashboard. Its one-time access code is on the screen's page.
 
 Some commercial displays (AOSP builds without Google setup) have no "6 taps" welcome flow. Use ADB on those.
 
@@ -155,11 +156,9 @@ Some commercial displays (AOSP builds without Google setup) have no "6 taps" wel
 
 ## Maintenance and decommissioning
 
-- **Maintenance mode.** Hidden admin screen → *Pause kiosk (30 min)*. Lock task is exited, the status bar and USB debugging
-  are allowed, and the watchdog stops relaunching the player. Everything re-locks after 30 minutes or on *Resume kiosk*.
-- **Decommission.** Hidden admin screen → *Remove device owner*. This clears all restrictions and gives up DO. Then uninstall
-  the app or factory reset normally.
-- **Forgot the PIN / app broken.** Factory reset through the vendor's recovery menu (hardware buttons). The
+- **Maintenance mode and decommissioning** were removed from the hidden admin screen on purpose (production screens sit
+  in public places). Taking a screen out of service means a factory reset by us.
+- **App broken.** Factory reset through the vendor's recovery menu (hardware buttons). The
   `DISALLOW_FACTORY_RESET` restriction only blocks the reset entry in Settings. There is no Google account, so FRP
   does not block the reset.
 - **Debug builds** of the player can be removed with `adb shell dpm remove-active-admin com.signage.player/.kiosk.AdminReceiver`
