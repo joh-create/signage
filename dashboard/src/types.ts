@@ -63,6 +63,7 @@ export interface Device {
   uptimeSec: number | null; freeStorageMb: number | null; totalStorageMb: number | null;
   wifiSsid: string | null; wifiRssi: number | null; lastError: string | null;
   /** The TV's own IP and the Wi-Fi networks it can currently see (strongest first). */
+  standby: boolean | null;
   ipAddress: string | null;
   wifiNetworks: { ssid: string; rssi: number }[];
   screenshotUrl: string | null; screenshotAt: string | null; createdAt: string;
@@ -75,7 +76,7 @@ export interface Heartbeat {
 }
 
 export type CommandType =
-  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url' | 'set_wifi' | 'scan_wifi';
+  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url' | 'set_wifi' | 'scan_wifi' | 'screen_on' | 'screen_off';
 
 /** Global player settings (Settings → Player). */
 export interface PlayerSettings {

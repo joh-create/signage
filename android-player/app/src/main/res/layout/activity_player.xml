@@ -150,6 +150,14 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- Standby (dashboard "Turn screen off"): solid black over everything, below the admin hot-spot. -->
+    <View
+        android:id="@+id/standbyOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/black"
+        android:visibility="gone" />
+
     <!-- Invisible hot-spot for the secret admin gesture (5 taps within 3 s). Must stay last (on top). -->
     <View
         android:id="@+id/hotspot"

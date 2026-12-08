@@ -90,6 +90,12 @@ class CommandExecutor(
         "set_server_url" -> setServerUrl(cmd)
         "set_wifi" -> setWifi(cmd)
         "scan_wifi" -> scanWifi()
+        "screen_off", "screen_on" -> {
+            val off = cmd.type == "screen_off"
+            settings.standby = off
+            PlayerRuntime.standby.value = off
+            "done" to JSONObject().put("standby", off)
+        }
         else -> "failed" to errorJson("unknown command ${cmd.type}")
     }
 

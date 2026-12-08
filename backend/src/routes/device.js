@@ -119,6 +119,8 @@ const heartbeatSchema = z.object({
   manifestVersion: z.string().max(64).nullish(),
   /** Player is Android device owner (can reboot, kiosk). Older apps omit it. */
   deviceOwner: z.boolean().nullish(),
+  /** Screen is in standby (black, nothing playing) after a screen_off command. */
+  standby: z.boolean().nullish(),
   /** The TV's own IP address and the Wi-Fi networks it can see (for the dashboard's Wi-Fi picker). */
   ipAddress: z.string().max(45).nullish(),
   wifiScan: z
@@ -163,6 +165,7 @@ r.post(
         ...hb,
         last_manifest_version: b.manifestVersion ?? null,
         device_owner: b.deviceOwner == null ? undefined : b.deviceOwner ? 1 : 0,
+        standby: b.standby == null ? undefined : b.standby ? 1 : 0,
         ip_address: b.ipAddress === undefined ? undefined : b.ipAddress,
         wifi_scan: b.wifiScan == null ? undefined : JSON.stringify(b.wifiScan),
       },

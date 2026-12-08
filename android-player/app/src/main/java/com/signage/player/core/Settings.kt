@@ -63,6 +63,13 @@ class Settings(context: Context) {
      * Hash of the one-time admin code that was just used on this TV. Refused locally until the server has
      * issued a new code (a manifest with a different hash), and reported to the server until then.
      */
+    /** Screen is in standby (black, nothing plays) until the dashboard turns it on. Survives restarts. */
+    var standby: Boolean
+        get() = prefs.getBoolean(K_STANDBY, false)
+        set(v) {
+            prefs.edit().putBoolean(K_STANDBY, v).commit()
+        }
+
     var usedExitCodeHash: String?
         get() = prefs.getString(K_USED_CODE, null)
         set(v) {
@@ -149,6 +156,7 @@ class Settings(context: Context) {
         private const val K_PAIRING_CODE = "pairingCode"
         private const val K_PAIRING_EXPIRES = "pairingExpiresAt"
         private const val K_USED_CODE = "usedExitCodeHash"
+        private const val K_STANDBY = "standby"
         private const val K_ETAG = "manifestEtag"
         private const val K_LAST_SYNC = "lastSyncAt"
         private const val K_MAINTENANCE = "maintenanceUntil"

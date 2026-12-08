@@ -24,6 +24,8 @@ export const COMMAND_LABELS: Record<CommandType, string> = {
   set_server_url: 'Move to server',
   set_wifi: 'Change Wi-Fi',
   scan_wifi: 'Scan Wi-Fi',
+  screen_on: 'Screen on',
+  screen_off: 'Screen off (standby)',
 };
 
 type SortKey = 'name' | 'status' | 'lastSeenAt';

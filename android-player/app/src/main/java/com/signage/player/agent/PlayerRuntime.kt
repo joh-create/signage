@@ -27,6 +27,9 @@ object PlayerRuntime {
         _content.update { it.copy(files = it.files - adId) }
     }
 
+    /** Standby: the screen shows black and plays nothing. Set from the saved setting at start, then by commands. */
+    val standby = MutableStateFlow(false)
+
     @Volatile var currentAdId: Long? = null
     /** Ads currently active on this screen and the length of the loop built from them. */
     @Volatile var activeAdCount: Int = 0

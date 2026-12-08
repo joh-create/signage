@@ -78,6 +78,13 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
           {canEdit ? (
             <div className="button-grid">
               <Button variant="secondary" onClick={() => send('refresh_playlist').catch((e) => toast(errorMessage(e), 'error'))}>Refresh content</Button>
+              {d.standby ? (
+                <Button onClick={() => send('screen_on').catch((e) => toast(errorMessage(e), 'error'))}>Turn screen on</Button>
+              ) : (
+                <ConfirmButton title="Turn the screen off?" message="The TV goes black and stops playing ads (standby) until you turn it on again here. The TV itself stays powered and connected." confirmLabel="Turn off" onConfirm={() => send('screen_off')}>
+                  Turn screen off
+                </ConfirmButton>
+              )}
               <Button variant="secondary" onClick={() => send('restart_app').catch((e) => toast(errorMessage(e), 'error'))}>Restart app</Button>
               {d.deviceOwner !== false && (
                 <ConfirmButton title="Reboot device?" message="The screen will be blank for about a minute." danger confirmLabel="Reboot" onConfirm={() => send('reboot')}>
@@ -93,6 +100,7 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
           ) : (
             <p className="muted">Read-only account.</p>
           )}
+          {canEdit && d.standby && <p className="muted small">This screen is in standby: black, not playing ads.</p>}
           {canEdit && d.deviceOwner === false && (
             <p className="muted small">
               Remote reboot isn't available on this screen (the player isn't Android device owner). Use Restart app, or the TV's power.

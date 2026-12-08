@@ -207,6 +207,7 @@ class DeviceAgent(
             .put("manifestVersion", PlayerRuntime.content.value.manifest?.version ?: JSONObject.NULL)
             .put("deviceOwner", kiosk.isDeviceOwner())
             .put("ipAddress", WifiHelper.ipAddress(context) ?: JSONObject.NULL)
+            .put("standby", PlayerRuntime.standby.value)
             .put(
                 "wifiScan",
                 org.json.JSONArray().also { arr ->

@@ -70,6 +70,7 @@ export const mapDevice = async (r) => ({
   totalStorageMb: n(r.total_storage_mb),
   wifiSsid: r.wifi_ssid,
   wifiRssi: n(r.wifi_rssi),
+  standby: r.standby == null ? null : !!r.standby,
   ipAddress: r.ip_address ?? null,
   wifiNetworks: wifiNetworks(r.wifi_scan),
   lastError: r.last_error,

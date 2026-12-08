@@ -8,6 +8,8 @@ export const COMMAND_TYPES = [
   'set_server_url',
   'set_wifi',
   'scan_wifi',
+  'screen_on',
+  'screen_off',
 ];
 
 /** Validates and normalizes a set_server_url target: absolute http(s) URL, no trailing slash. */

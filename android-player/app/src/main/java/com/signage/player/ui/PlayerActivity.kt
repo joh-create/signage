@@ -75,6 +75,7 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
             )
         }
         setContentView(R.layout.activity_player)
+        PlayerRuntime.standby.value = Graph.settings.standby
 
         pairingOverlay = findViewById(R.id.pairingOverlay)
         pairingCode = findViewById(R.id.pairingCode)
@@ -107,6 +108,7 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { Graph.agent.state.collect { agentState = it; render() } }
+                launch { PlayerRuntime.standby.collect { applyStandby(it) } }
                 // render() too, so a new manifest (e.g. a regenerated QR token) redraws the QR at once.
                 launch { PlayerRuntime.content.collect { controller.onContentChanged(); render() } }
                 launch {
@@ -126,7 +128,7 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
         PlayerRuntime.adminActiveAt = 0L
         relaunchHandler.removeCallbacks(relaunchIfCovered)
         PlayerRuntime.screenshotProvider = this
-        controller.start()
+        if (!PlayerRuntime.standby.value) controller.start()
     }
 
     override fun onResume() {
@@ -205,6 +207,15 @@ class PlayerActivity : AppCompatActivity(), ScreenshotProvider {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+    }
+
+    /** Standby = black screen, nothing plays; leaving it resumes the loop. */
+    private fun applyStandby(on: Boolean) {
+        findViewById<View>(R.id.standbyOverlay).isVisible = on
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (on) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        if (on) controller.stop() else controller.start()
     }
 
     private fun render() {

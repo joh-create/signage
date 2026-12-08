@@ -37,9 +37,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Local development against http://10.0.2.2 needs cleartext.
+            manifestPlaceholders["cleartext"] = "true"
+        }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            manifestPlaceholders["cleartext"] = "false" // production talks HTTPS only
+            // Not minified: the player can't be test-run on a TV in this setup, and R8 breakage would
+            // only show up in the field. The release is still non-debuggable and signed with our key.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
