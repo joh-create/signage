@@ -156,6 +156,19 @@ class ApiClient(private val settings: Settings) {
         "${e.javaClass.simpleName}: ${e.message?.take(80) ?: ""}"
     }
 
+    /** Same check, but forced through one specific network (e.g. the Wi-Fi) instead of Android's default route. */
+    fun probeVia(network: android.net.Network, serverUrl: String): String? = try {
+        val c = http.newBuilder()
+            .socketFactory(network.socketFactory)
+            .dns(object : okhttp3.Dns { override fun lookup(hostname: String): List<java.net.InetAddress> = network.getAllByName(hostname).toList() })
+            .callTimeout(10, TimeUnit.SECONDS)
+            .build()
+        c.newCall(Request.Builder().url(serverUrl.trimEnd('/') + "/healthz").get().build()).execute()
+            .use { if (it.isSuccessful) null else "HTTP ${it.code}" }
+    } catch (e: Exception) {
+        "${e.javaClass.simpleName}: ${e.message?.take(60) ?: ""}"
+    }
+
     /** Returns null when no release is available (404). */
     fun appUpdate(releaseId: Long?): JSONObject? = try {
         getJson("/device/app-update" + (releaseId?.let { "?releaseId=$it" } ?: ""))

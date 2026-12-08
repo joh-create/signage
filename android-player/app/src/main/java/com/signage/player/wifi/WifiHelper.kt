@@ -74,6 +74,35 @@ object WifiHelper {
         wm.connectionInfo.supplicantState.name
     }.getOrDefault("UNKNOWN")
 
+    /** The Android Network object of the current Wi-Fi link, if any. */
+    fun wifiNetwork(context: Context): android.net.Network? = runCatching {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
+    }.getOrNull()
+
+    /** Make this process use [network] for all connections (needed when Android won't route app traffic over it). */
+    fun bindProcess(context: Context, network: android.net.Network?) {
+        runCatching {
+            (context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).bindProcessToNetwork(network)
+        }
+    }
+
+    /** One-line report of what works over [network]: DNS for [host], a raw TCP connect to 1.1.1.1:443, and the TV's default network. */
+    fun routeDiagnosis(context: Context, network: android.net.Network, host: String): String {
+        val dns = runCatching { network.getAllByName(host).first().hostAddress }.map { "ok" }.getOrElse { "fail(${it.javaClass.simpleName})" }
+        val tcp = runCatching {
+            network.socketFactory.createSocket().use { it.connect(java.net.InetSocketAddress("1.1.1.1", 443), 5_000) }
+        }.map { "ok" }.getOrElse { "fail(${it.javaClass.simpleName})" }
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val validated = runCatching {
+            cm.getNetworkCapabilities(network)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }.getOrNull()
+        val defaultIsWifi = runCatching {
+            cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+        }.getOrNull()
+        return "dns=$dns tcp1.1.1.1=$tcp validated=$validated defaultIsWifi=$defaultIsWifi"
+    }
+
     /** System id of the network we are on now (-1 = none). */
     fun currentNetworkId(context: Context): Int =
         (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.connectionInfo?.networkId ?: -1

@@ -225,7 +225,20 @@ class CommandExecutor(
                 false
             } else {
                 probeError = api.probe(server)
-                probeError == null
+                if (probeError == null) {
+                    true
+                } else {
+                    // Android's default route may not be the new Wi-Fi: test the Wi-Fi directly, and use it if it works.
+                    val net = WifiHelper.wifiNetwork(context)
+                    val via = net?.let { api.probeVia(it, server) }
+                    if (net != null && via == null) {
+                        WifiHelper.bindProcess(context, net)
+                        true
+                    } else {
+                        if (via != null) probeError = "default route: $probeError; via Wi-Fi: $via"
+                        false
+                    }
+                }
             }
         }
         if (joined) {
@@ -236,6 +249,12 @@ class CommandExecutor(
         }
 
         val ipDuring = WifiHelper.ipAddress(context) // before we leave the new network
+        val route = if (onNetwork) {
+            WifiHelper.wifiNetwork(context)?.let { n ->
+                val host = runCatching { java.net.URI(server).host }.getOrNull() ?: "signage.elbharat.com"
+                withContext(Dispatchers.IO) { WifiHelper.routeDiagnosis(context, n, host) }
+            }
+        } else null
         // Did not work: drop the new network and go back to the old one.
         AppLog.w("Wi-Fi '$ssid' unusable, reverting to ${previousSsid ?: "the previous network"}")
         if (newId != previousId) WifiHelper.forget(context, newId)
@@ -246,7 +265,7 @@ class CommandExecutor(
         }
         val back = restored && waitUntil(WIFI_JOIN_TIMEOUT_MS) { api.isReachable(server) }
         val reason = when {
-            onNetwork -> "joined the network but could not reach the server (${probeError ?: "unknown"}; ip ${ipDuring ?: "none"})"
+            onNetwork -> "joined the network but could not reach the server (${probeError ?: "unknown"}; ip ${ipDuring ?: "none"}; ${route ?: "no wifi network object"})"
             "FOUR_WAY_HANDSHAKE" in seen || "GROUP_HANDSHAKE" in seen -> "the password was rejected (wrong password or unsupported security, use WPA2)"
             "ASSOCIATING" in seen || "ASSOCIATED" in seen || "AUTHENTICATING" in seen -> "the network did not accept the TV (check password and WPA2 security)"
             else -> "the TV could not join it (not in range or hotspot off)"
