@@ -46,7 +46,7 @@ const registerSchema = z.object({
   businessType: optional(255),
   message: optional(1000),
   /** Honeypot: real people leave it empty. */
-  website: z.string().max(0).optional(),
+  website: z.string().max(500).optional(),
 });
 
 publicSignupRouter.post(
@@ -54,6 +54,8 @@ publicSignupRouter.post(
   rateLimit({ windowMs: 60 * 60 * 1000, max: 10 }),
   ah(async (req, res) => {
     const b = parse(registerSchema, req.body);
+    // Honeypot filled (bot, or a browser autofilled it): pretend success, store nothing.
+    if (b.website) return res.status(201).json({ ok: true });
     if (await one('SELECT id FROM users WHERE email = ?', [b.email])) {
       throw conflict('An account with this email already exists. Please sign in instead.');
     }
