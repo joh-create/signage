@@ -40,6 +40,7 @@ export async function runMaintenance(now = new Date()) {
   await query('DELETE FROM heartbeats WHERE received_at < ? LIMIT 10000', [
     new Date(now.getTime() - config.heartbeatRetentionDays * DAY_MS),
   ]);
+  await query('DELETE FROM device_online_hours WHERE hour_start < ? LIMIT 10000', [new Date(now.getTime() - 90 * DAY_MS)]);
   await query(
     `DELETE FROM devices WHERE status = 'pending' AND token_hash IS NULL AND claimed_at IS NULL
        AND pairing_expires_at < ? LIMIT 1000`,

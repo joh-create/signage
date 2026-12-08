@@ -37,6 +37,15 @@ FROM devices d
   LEFT JOIN device_groups g ON g.id = d.group_id
   LEFT JOIN ads ca ON ca.id = d.current_ad_id`;
 
+const wifiNetworks = (v) => {
+  try {
+    const a = v ? JSON.parse(v) : [];
+    return Array.isArray(a) ? a : [];
+  } catch {
+    return [];
+  }
+};
+
 export const mapDevice = async (r) => ({
   id: r.id,
   name: r.name,
@@ -61,6 +70,8 @@ export const mapDevice = async (r) => ({
   totalStorageMb: n(r.total_storage_mb),
   wifiSsid: r.wifi_ssid,
   wifiRssi: n(r.wifi_rssi),
+  ipAddress: r.ip_address ?? null,
+  wifiNetworks: wifiNetworks(r.wifi_scan),
   lastError: r.last_error,
   /** true/false as last known; null = not reported yet (older player app). */
   deviceOwner: r.device_owner == null ? null : !!r.device_owner,
@@ -82,13 +93,20 @@ export const mapHeartbeat = (r) => ({
   lastError: r.last_error,
 });
 
+/** Wi-Fi passwords never go back to the dashboard. */
+const maskSecrets = (p) => {
+  if (!p || typeof p !== 'object' || !('password' in p)) return p;
+  const { password, ...rest } = p;
+  return { ...rest, passwordSet: !!password };
+};
+
 const json = (v) => (v == null ? null : typeof v === 'string' ? JSON.parse(v) : v);
 
 export const mapCommand = (r) => ({
   id: r.id,
   deviceId: r.device_id,
   type: r.type,
-  payload: json(r.payload),
+  payload: maskSecrets(json(r.payload)),
   status: r.status,
   result: json(r.result),
   createdAt: toIso(r.created_at),

@@ -7,6 +7,7 @@ import * as v from '../lib/validators.js';
 import { DEVICE_SELECT, AD_SELECT, mapDevice, mapHeartbeat, mapCommand, mapAd } from '../mappers.js';
 import { TARGETS_DEVICE_SQL } from '../data/manifest.js';
 import { normalizePairingCode, isValidPairingCode } from '../services/pairing.js';
+import { loadHealth } from '../data/health.js';
 import { COMMAND_TYPES } from '../services/commands.js';
 import { createCommands, resolvePayload } from '../data/commands.js';
 
@@ -92,6 +93,7 @@ r.get(
       heartbeats: heartbeats.map(mapHeartbeat),
       commands: commands.map(mapCommand),
       ads: await Promise.all(ads.map(mapAd)),
+      health: await loadHealth(await one('SELECT * FROM devices WHERE id = ?', [id])),
     });
   }),
 );

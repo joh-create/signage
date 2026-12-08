@@ -10,7 +10,7 @@ import { buildLoop, isActive, nowParts } from '../rotation';
 import type { Ad, CommandType, DeviceDetail } from '../types';
 import { Button } from '../components/Button';
 import { Card, ErrorBox, Field, Loading, PageHeader, Stat, ChartTooltip, chartAxis } from '../components/common';
-import { CommandStatusBadge, DeviceStatusBadge } from '../components/StatusBadge';
+import { Badge, CommandStatusBadge, DeviceStatusBadge } from '../components/StatusBadge';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { Modal } from '../components/Modal';
 import { IdSelect } from '../components/Selects';
@@ -112,7 +112,12 @@ function ScreenDetail({ device: d, reload, error }: { device: DeviceDetail; relo
 
       {d.status !== 'pending' && <AdvertiseCard device={d} canEdit={canEdit} reload={reload} />}
 
-      <HealthChart device={d} />
+      <TvHealthCard device={d} />
+
+      <div className="grid-2">
+        {canEdit && <WifiCard device={d} reload={reload} />}
+        <HealthChart device={d} />
+      </div>
 
       <div className="grid-2">
         {canEdit && <SettingsCard device={d} reload={reload} />}
@@ -308,6 +313,128 @@ function AdvertiseCard({ device: d, canEdit, reload }: { device: DeviceDetail; c
           )}
         </div>
       </div>
+    </Card>
+  );
+}
+
+function hoursLabel(h: number): string {
+  return `${h.toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+}
+
+const HEALTH_TONE = { good: 'ok', fair: 'warn', poor: 'bad' } as const;
+const HEALTH_TEXT = { good: 'Good', fair: 'Fair', poor: 'Needs attention' } as const;
+
+/** Overall TV health score with the reasons behind it, and how long the TV was reachable / showing ads. */
+function TvHealthCard({ device: d }: { device: DeviceDetail }) {
+  const h = d.health;
+  if (!h) return null;
+  const rows: { label: string; key: 'h24' | 'd7' | 'd30' }[] = [
+    { label: 'Last 24 hours', key: 'h24' },
+    { label: 'Last 7 days', key: 'd7' },
+    { label: 'Last 30 days', key: 'd30' },
+  ];
+  return (
+    <Card title="TV health" actions={<Badge tone={HEALTH_TONE[h.level]} dot>{HEALTH_TEXT[h.level]}</Badge>}>
+      <div className="health-grid">
+        <div className="health-score">
+          <div className={`health-score-num tone-${HEALTH_TONE[h.level]}`}>{h.score}<span>/100</span></div>
+          <div className="health-meter" aria-hidden><div className={`health-meter-fill tone-${HEALTH_TONE[h.level]}`} style={{ width: `${h.score}%` }} /></div>
+          <ul className="health-factors">
+            {h.factors.map((f) => (
+              <li key={f.key}>
+                <span className="grow"><strong>{f.label}</strong> <span className="muted small">{f.note}</span></span>
+                <span className="mono small">{f.points}/{f.max}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="table-wrap">
+          <table className="table table-compact">
+            <thead><tr><th>Period</th><th>TV reachable</th><th>Ads playing</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <td>{r.label}</td>
+                  <td>{hoursLabel(h.onlineHours[r.key])}</td>
+                  <td>{hoursLabel(h.playingHours[r.key])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">
+            “Reachable” is time the TV was in contact with the server. “Ads playing” is total ad play time recorded by the TV
+            (it catches up once the TV is back online).
+            {h.onlinePct24h != null && <> Reachable {h.onlinePct24h}% of the last 24 hours.</>}
+          </p>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** Change the TV's Wi-Fi remotely: pick a network it can see (or type a name), set the password. */
+function WifiCard({ device: d, reload }: { device: DeviceDetail; reload: () => Promise<void> }) {
+  const toast = useToast();
+  const { busy, error, run } = useAction();
+  const [ssid, setSsid] = useState(d.wifiSsid ?? '');
+  const [password, setPassword] = useState('');
+  const [hidden, setHidden] = useState(false);
+  const [show, setShow] = useState(false);
+
+  const last = d.commands.find((c) => c.type === 'set_wifi');
+  const inFlight = last && (last.status === 'pending' || last.status === 'sent');
+  const known = d.wifiNetworks.some((n) => n.ssid === ssid);
+  const pwBad = password.length > 0 && (password.length < 8 || password.length > 63);
+
+  const apply = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ssid.trim() || pwBad) return;
+    const r = await run(() => api.sendCommand(d.id, 'set_wifi', { ssid: ssid.trim(), password, hidden: hidden || (!known && d.wifiNetworks.length > 0) }));
+    if (r) {
+      toast('Wi-Fi change sent — the TV applies it within ~30 s');
+      setPassword('');
+      await reload();
+    }
+  };
+
+  return (
+    <Card title="Wi-Fi / network">
+      <dl className="kv">
+        <dt>Connected to</dt><dd>{d.wifiSsid ?? '—'} <span className="muted small">{d.wifiSsid ? signalLabel(d.wifiRssi) : ''}</span></dd>
+        <dt>TV IP address</dt><dd>{d.ipAddress ?? '—'}</dd>
+      </dl>
+      <form className="form" onSubmit={apply}>
+        {error && <div className="alert alert-error">{error}</div>}
+        <Field label="Wi-Fi name" hint={d.wifiNetworks.length ? 'Pick one the TV can see, or type a name.' : 'Type the network name exactly.'}>
+          <input className="input" list={`wifi-${d.id}`} required maxLength={32} value={ssid} onChange={(e) => setSsid(e.target.value)} placeholder="Network name" autoComplete="off" />
+          <datalist id={`wifi-${d.id}`}>
+            {d.wifiNetworks.map((n) => <option key={n.ssid} value={n.ssid}>{`${n.ssid} (${signalLabel(n.rssi)})`}</option>)}
+          </datalist>
+        </Field>
+        <Field label="Password" hint="Leave empty for an open network. Same name + new password = change the password.">
+          <div className="input-row">
+            <input className="input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="Wi-Fi password" />
+            <Button type="button" size="sm" variant="secondary" onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</Button>
+          </div>
+          {pwBad && <span className="small tone-bad">Wi-Fi passwords are 8–63 characters.</span>}
+        </Field>
+        <label className="switch-row">
+          <input type="checkbox" className="switch" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+          <span><strong>Hidden network</strong> <span className="small">— the name isn't broadcast</span></span>
+        </label>
+        <div className="form-actions">
+          <Button type="submit" loading={busy || !!inFlight} disabled={!ssid.trim() || pwBad}>{inFlight ? 'Waiting for the TV…' : 'Apply to TV'}</Button>
+        </div>
+      </form>
+      <p className="muted small">
+        The TV must be online to get this. It tests the new network for ~45 s and keeps it only if it can still reach the server;
+        otherwise it switches back to the old network. If the TV is already offline, change its Wi-Fi on the TV itself (admin screen).
+      </p>
+      {last && last.status !== 'pending' && last.status !== 'sent' && (
+        <p className={`small ${last.status === 'failed' ? 'tone-bad' : 'muted'}`}>
+          Last change: {last.status}{last.status === 'failed' && last.result && 'error' in last.result ? ` — ${String(last.result.error)}` : ''} ({timeAgo(last.completedAt ?? last.createdAt)})
+        </p>
+      )}
     </Card>
   );
 }

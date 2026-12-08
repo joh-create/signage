@@ -205,6 +205,13 @@ class DeviceAgent(
             .put("lastError", (AppLog.recentError() ?: sync.lastSyncError) ?: JSONObject.NULL)
             .put("manifestVersion", PlayerRuntime.content.value.manifest?.version ?: JSONObject.NULL)
             .put("deviceOwner", kiosk.isDeviceOwner())
+            .put("ipAddress", WifiHelper.ipAddress(context) ?: JSONObject.NULL)
+            .put(
+                "wifiScan",
+                org.json.JSONArray().also { arr ->
+                    WifiHelper.nearby(context).forEach { arr.put(JSONObject().put("ssid", it.ssid).put("rssi", it.rssi)) }
+                },
+            )
         val resp = api.heartbeat(body)
         _state.update { it.copy(disabled = false) }
         handleServerResponse(resp)

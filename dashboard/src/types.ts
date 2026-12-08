@@ -62,6 +62,9 @@ export interface Device {
   currentAdId: number | null; currentAdTitle: string | null;
   uptimeSec: number | null; freeStorageMb: number | null; totalStorageMb: number | null;
   wifiSsid: string | null; wifiRssi: number | null; lastError: string | null;
+  /** The TV's own IP and the Wi-Fi networks it can currently see (strongest first). */
+  ipAddress: string | null;
+  wifiNetworks: { ssid: string; rssi: number }[];
   screenshotUrl: string | null; screenshotAt: string | null; createdAt: string;
 }
 
@@ -72,7 +75,7 @@ export interface Heartbeat {
 }
 
 export type CommandType =
-  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url';
+  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url' | 'set_wifi';
 
 /** Global player settings (Settings → Player). */
 export interface PlayerSettings {
@@ -102,6 +105,17 @@ export interface DeviceDetail extends Device {
   heartbeats: Heartbeat[]; commands: Command[];
   /** Ads targeting this screen (active and ready). */
   ads: Ad[];
+  health: TvHealth | null;
+}
+
+export interface TvHealth {
+  score: number;
+  level: 'good' | 'fair' | 'poor';
+  factors: { key: string; label: string; points: number; max: number; note: string }[];
+  /** Hours the TV was in contact with the server / hours ads were on screen. */
+  onlineHours: { h24: number; d7: number; d30: number };
+  playingHours: { h24: number; d7: number; d30: number };
+  onlinePct24h: number | null;
 }
 
 export type AdType = 'video' | 'image';

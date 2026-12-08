@@ -1369,3 +1369,18 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 [data-theme='dark'] .segmented button.active { background: #1e1344; color: #e9ddff; }
 [data-theme='dark'] .code-block { background: #07040f; }
 
+
+/* TV health + Wi-Fi card */
+.health-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (max-width: 800px) { .health-grid { grid-template-columns: 1fr; } }
+.health-score-num { font-size: 2.6rem; font-weight: 700; line-height: 1; }
+.health-score-num span { font-size: 1rem; font-weight: 500; opacity: 0.6; margin-left: 0.2rem; }
+.health-meter { height: 8px; border-radius: 999px; background: var(--slate-150); margin: 0.6rem 0 0.9rem; overflow: hidden; }
+.health-meter-fill { height: 100%; border-radius: 999px; background: currentColor; }
+.health-factors { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.health-factors li { display: flex; gap: 0.75rem; align-items: baseline; }
+.tone-ok { color: var(--ok); }
+.tone-warn { color: var(--warn, #d97706); }
+.tone-bad { color: var(--bad); }
+.input-row { display: flex; gap: 0.5rem; align-items: center; }
+.input-row .input { flex: 1; }

@@ -15,6 +15,7 @@ import com.signage.player.core.Settings
 @Suppress("DEPRECATION")
 object WifiHelper {
     data class Info(val ssid: String?, val rssi: Int?)
+    data class Network(val ssid: String, val rssi: Int)
 
     private const val UNKNOWN_SSID = "<unknown ssid>"
 
@@ -27,9 +28,13 @@ object WifiHelper {
         return Info(ssid, ci.rssi)
     }
 
+    fun connect(context: Context, ssid: String, password: String): Boolean =
+        connectNew(context, ssid, password, hidden = false) != -1
+
+    /** Saves the network and switches to it. Returns its system network id, or -1 when it could not be saved. */
     @SuppressLint("MissingPermission")
-    fun connect(context: Context, ssid: String, password: String): Boolean {
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
+    fun connectNew(context: Context, ssid: String, password: String, hidden: Boolean): Int {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return -1
         if (!wm.isWifiEnabled) runCatching { wm.isWifiEnabled = true }
 
         val quoted = "\"$ssid\""
@@ -38,6 +43,7 @@ object WifiHelper {
         }
         val config = WifiConfiguration().apply {
             SSID = quoted
+            hiddenSSID = hidden
             if (password.isEmpty()) {
                 allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
             } else {
@@ -47,14 +53,60 @@ object WifiHelper {
         val id = wm.addNetwork(config)
         if (id == -1) {
             AppLog.e("Wi-Fi: could not save network '$ssid' (device owner required on Android 10+)")
-            return false
+            return -1
         }
         wm.disconnect()
         val enabled = wm.enableNetwork(id, true)
         wm.reconnect()
         AppLog.i("Wi-Fi network '$ssid' saved (id=$id, enabled=$enabled)")
-        return enabled
+        return if (enabled) id else -1
     }
+
+    /** System id of the network we are on now (-1 = none). */
+    fun currentNetworkId(context: Context): Int =
+        (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.connectionInfo?.networkId ?: -1
+
+    /** Forget a network we added (used to drop a new network that did not work). */
+    fun forget(context: Context, networkId: Int) {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
+        runCatching { wm.removeNetwork(networkId); wm.saveConfiguration() }
+    }
+
+    /** Switch back to an already saved network. False when the system no longer has it. */
+    @SuppressLint("MissingPermission")
+    fun reconnectTo(context: Context, networkId: Int): Boolean {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
+        if (networkId == -1 || wm.configuredNetworks?.none { it.networkId == networkId } != false) return false
+        wm.disconnect()
+        val ok = wm.enableNetwork(networkId, true)
+        wm.reconnect()
+        return ok
+    }
+
+    /** The TV's own IPv4 address on its current link (Wi-Fi or Ethernet), or null. */
+    fun ipAddress(@Suppress("UNUSED_PARAMETER") context: Context): String? = runCatching {
+        java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList() }
+            .firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }
+            ?.hostAddress
+    }.getOrNull()
+
+    /**
+     * Networks the TV can currently see, strongest first, one entry per name. Needs the location
+     * permission (granted automatically for device owner); empty when it isn't available.
+     */
+    @SuppressLint("MissingPermission")
+    fun nearby(context: Context): List<Network> = runCatching {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        runCatching { wm.startScan() } // throttled by Android; the next heartbeat sees fresh results
+        wm.scanResults.orEmpty()
+            .filter { !it.SSID.isNullOrBlank() }
+            .groupBy { it.SSID }
+            .map { (ssid, list) -> Network(ssid, list.maxOf { it.level }) }
+            .sortedByDescending { it.rssi }
+            .take(25)
+    }.getOrDefault(emptyList())
 
     /** On start: if nothing is connected but we have saved credentials, re-apply them. */
     fun ensureConnected(context: Context, settings: Settings) {

@@ -118,7 +118,20 @@ const heartbeatSchema = z.object({
   manifestVersion: z.string().max(64).nullish(),
   /** Player is Android device owner (can reboot, kiosk). Older apps omit it. */
   deviceOwner: z.boolean().nullish(),
+  /** The TV's own IP address and the Wi-Fi networks it can see (for the dashboard's Wi-Fi picker). */
+  ipAddress: z.string().max(45).nullish(),
+  wifiScan: z
+    .array(z.object({ ssid: z.string().min(1).max(64), rssi: z.number().int().min(-200).max(0) }))
+    .max(40)
+    .nullish(),
 });
+
+/** Payload of a set_wifi command without its password. */
+const scrubWifi = (row) => {
+  const p = typeof row?.payload === 'string' ? JSON.parse(row.payload) : (row?.payload ?? {});
+  const { password, ...rest } = p;
+  return { ...rest, passwordSet: !!password };
+};
 
 const round = (n) => (n == null ? null : Math.round(n));
 
@@ -149,6 +162,8 @@ r.post(
         ...hb,
         last_manifest_version: b.manifestVersion ?? null,
         device_owner: b.deviceOwner == null ? undefined : b.deviceOwner ? 1 : 0,
+        ip_address: b.ipAddress === undefined ? undefined : b.ipAddress,
+        wifi_scan: b.wifiScan == null ? undefined : JSON.stringify(b.wifiScan),
       },
       now,
     );
@@ -182,6 +197,11 @@ r.post(
     );
     if (!upd.affectedRows && !(await one('SELECT id FROM commands WHERE id = ? AND device_id = ?', [id, req.device.id]))) {
       throw notFound('Command');
+    }
+    // Never keep a Wi-Fi password once the screen has dealt with the command.
+    const done = await one('SELECT type, payload FROM commands WHERE id = ? AND device_id = ?', [id, req.device.id]);
+    if (done?.type === 'set_wifi') {
+      await query('UPDATE commands SET payload = ? WHERE id = ?', [JSON.stringify(scrubWifi(done)), id]);
     }
     // Older players don't report device owner in heartbeats; a refused reboot tells us.
     if (b.status === 'failed' && /device owner/i.test(String(b.result?.error ?? ''))) {

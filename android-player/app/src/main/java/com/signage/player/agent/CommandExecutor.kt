@@ -14,6 +14,7 @@ import com.signage.player.sync.CacheManager
 import com.signage.player.sync.CachePlanner
 import com.signage.player.sync.SyncManager
 import com.signage.player.update.ApkInstaller
+import com.signage.player.wifi.WifiHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -87,6 +88,7 @@ class CommandExecutor(
         "screenshot" -> screenshot()
         "update_app" -> updateApp(cmd)
         "set_server_url" -> setServerUrl(cmd)
+        "set_wifi" -> setWifi(cmd)
         else -> "failed" to errorJson("unknown command ${cmd.type}")
     }
 
@@ -174,6 +176,64 @@ class CommandExecutor(
         return null
     }
 
+    /**
+     * Joins another Wi-Fi network (dashboard "Wi-Fi"). Safe by design: the screen only keeps the new
+     * network if it can still reach the server through it; otherwise it goes back to the old one so a
+     * typo in the password can't strand the TV. The result is reported over whichever network works.
+     */
+    private suspend fun setWifi(cmd: DeviceCommand): Outcome? {
+        val ssid = cmd.payload?.optString("ssid").orEmpty().trim()
+        val password = cmd.payload?.optString("password").orEmpty()
+        val hidden = cmd.payload?.optBoolean("hidden", false) ?: false
+        if (ssid.isEmpty()) return "failed" to errorJson("Wi-Fi name is missing")
+
+        val previousId = WifiHelper.currentNetworkId(context)
+        val previousSsid = WifiHelper.info(context).ssid
+        AppLog.i("Switching Wi-Fi to '$ssid'")
+        val newId = withContext(Dispatchers.IO) { WifiHelper.connectNew(context, ssid, password, hidden) }
+        if (newId == -1) {
+            return "failed" to errorJson("could not save '$ssid' on this TV (Android refused the network)")
+        }
+        val server = settings.serverUrl
+        val joined = waitUntil(WIFI_JOIN_TIMEOUT_MS) { WifiHelper.info(context).ssid == ssid && api.isReachable(server) }
+        if (joined) {
+            settings.wifiSsid = ssid
+            settings.wifiPassword = password
+            report(cmd.id, "done", JSONObject().put("ssid", ssid).put("ip", WifiHelper.ipAddress(context) ?: JSONObject.NULL))
+            return null
+        }
+
+        // Did not work: drop the new network and go back to the old one.
+        AppLog.w("Wi-Fi '$ssid' unusable, reverting to ${previousSsid ?: "the previous network"}")
+        if (newId != previousId) WifiHelper.forget(context, newId)
+        val restored = withContext(Dispatchers.IO) {
+            WifiHelper.reconnectTo(context, previousId) ||
+                (previousSsid != null && previousSsid == settings.wifiSsid &&
+                    WifiHelper.connect(context, previousSsid, settings.wifiPassword.orEmpty()))
+        }
+        val back = restored && waitUntil(WIFI_JOIN_TIMEOUT_MS) { api.isReachable(server) }
+        val msg = "could not connect to '$ssid' (wrong password or out of range); " +
+            if (back) "kept the previous network" else "could not return to the previous network either"
+        report(cmd.id, "failed", errorJson(msg))
+        return null
+    }
+
+    private suspend fun waitUntil(timeoutMs: Long, check: () -> Boolean): Boolean {
+        val end = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < end) {
+            val ok = try {
+                withContext(Dispatchers.IO) { check() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            if (ok) return true
+            delay(3_000)
+        }
+        return false
+    }
+
     /** After an OTA restart, tell the server whether the new version is running. */
     suspend fun reportPendingUpdateIfAny() {
         val at = settings.pendingUpdateAt
@@ -212,5 +272,6 @@ class CommandExecutor(
 
     private companion object {
         const val AUTO_RETRY_MS = 60 * 60_000L
+        const val WIFI_JOIN_TIMEOUT_MS = 45_000L
     }
 }

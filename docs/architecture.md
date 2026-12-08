@@ -57,10 +57,14 @@ Device    { id, name, status: 'pending'|'active'|'disabled', online: boolean,
             uptimeSec, freeStorageMb, totalStorageMb, wifiSsid, wifiRssi, lastError,
             screenshotUrl: string|null, screenshotAt: string|null, createdAt }
 Heartbeat { id, receivedAt, appVersion, uptimeSec, freeStorageMb, totalStorageMb, currentAdId, wifiSsid, wifiRssi, lastError }
+            // devices also store ipAddress + wifiScan [{ssid,rssi}] from heartbeats; GET /devices/:id adds health:
+            // {score 0-100, level, factors[], onlineHours{h24,d7,d30}, playingHours{...}} (online time = hourly tally in device_online_hours)
 Command   { id, deviceId, type: CommandType, payload: object|null,
             status: 'pending'|'sent'|'done'|'failed'|'expired', result: object|null,
             createdAt, sentAt, completedAt }
-CommandType = 'refresh_playlist'|'restart_app'|'reboot'|'clear_cache'|'screenshot'|'update_app'
+CommandType = 'refresh_playlist'|'restart_app'|'reboot'|'clear_cache'|'screenshot'|'update_app'|'set_server_url'|'set_wifi'
+              // 'set_wifi' payload {ssid, password?, hidden?}: the TV joins that network, keeps it only if the server is
+              // still reachable (else reverts); the password is erased from the command once the TV reports back
               // 'refresh_playlist' keeps its name for compatibility: it means "re-sync the manifest now"
 Ad        { id, title, type: 'video'|'image', mimeType, sizeBytes, sha256: string|null,
             durationMs: number|null /* natural video length */, width, height,
