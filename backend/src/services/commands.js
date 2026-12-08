@@ -7,6 +7,7 @@ export const COMMAND_TYPES = [
   'update_app',
   'set_server_url',
   'set_wifi',
+  'scan_wifi',
 ];
 
 /** Validates and normalizes a set_server_url target: absolute http(s) URL, no trailing slash. */

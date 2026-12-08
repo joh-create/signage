@@ -1,6 +1,8 @@
 package com.signage.player.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
@@ -14,6 +16,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -45,6 +49,32 @@ class AdminActivity : AppCompatActivity() {
         statusText = findViewById(R.id.statusText)
         val wifiSsid = findViewById<EditText>(R.id.wifiSsid).apply { setText(settings.wifiSsid.orEmpty()) }
         val wifiPassword = findViewById<EditText>(R.id.wifiPassword)
+
+        findViewById<Button>(R.id.btnWifiScan).setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                // Android hides Wi-Fi names from apps without location permission.
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), REQ_LOCATION)
+                toast("Allow location so the TV can list Wi-Fi networks, then tap again")
+                return@setOnClickListener
+            }
+            toast("Scanning…")
+            lifecycleScope.launch {
+                val nets = withContext(Dispatchers.IO) { WifiHelper.scanNow(this@AdminActivity) }
+                if (nets.isEmpty()) {
+                    toast("No networks found. Make sure Location is switched on in the TV's settings.")
+                    return@launch
+                }
+                val labels = nets.map { "${it.ssid}   (${signalText(it.rssi)})" }.toTypedArray()
+                AlertDialog.Builder(this@AdminActivity)
+                    .setTitle(R.string.admin_wifi_nearby)
+                    .setItems(labels) { _, i ->
+                        wifiSsid.setText(nets[i].ssid)
+                        wifiPassword.requestFocus()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
 
         findViewById<Button>(R.id.btnWifi).setOnClickListener {
             val ssid = wifiSsid.text.toString().trim()
@@ -187,9 +217,17 @@ class AdminActivity : AppCompatActivity() {
         toast(getString(R.string.admin_screen_missing))
     }
 
+    private fun signalText(rssi: Int) = when {
+        rssi >= -55 -> "excellent"
+        rssi >= -67 -> "good"
+        rssi >= -75 -> "fair"
+        else -> "weak"
+    }
+
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
     private companion object {
+        const val REQ_LOCATION = 41
         const val MB = 1024L * 1024L
         const val AUTO_CLOSE_MS = 10 * 60_000L
     }

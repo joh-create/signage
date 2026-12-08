@@ -75,7 +75,7 @@ export interface Heartbeat {
 }
 
 export type CommandType =
-  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url' | 'set_wifi';
+  | 'refresh_playlist' | 'restart_app' | 'reboot' | 'clear_cache' | 'screenshot' | 'update_app' | 'set_server_url' | 'set_wifi' | 'scan_wifi';
 
 /** Global player settings (Settings → Player). */
 export interface PlayerSettings {

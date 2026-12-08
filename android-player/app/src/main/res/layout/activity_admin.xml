@@ -83,6 +83,12 @@
             android:importantForAutofill="no"
             android:inputType="text" />
 
+        <Button
+            android:id="@+id/btnWifiScan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_wifi_nearby" />
+
         <EditText
             android:id="@+id/wifiPassword"
             android:layout_width="match_parent"

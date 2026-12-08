@@ -32,6 +32,7 @@
 
     <string name="admin_status">Status</string>
     <string name="admin_wifi">Wi-Fi</string>
+    <string name="admin_wifi_nearby">Choose from nearby networks</string>
     <string name="admin_wifi_ssid">Network name (SSID)</string>
     <string name="admin_wifi_password">Password</string>
     <string name="admin_wifi_save">Save &amp; connect</string>

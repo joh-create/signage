@@ -214,6 +214,14 @@ r.post(
     if (done?.type === 'set_wifi') {
       await query('UPDATE commands SET payload = ? WHERE id = ?', [JSON.stringify(scrubWifi(done)), id]);
     }
+    // A requested Wi-Fi scan: store the list right away so the dashboard sees it without waiting for a heartbeat.
+    if (done?.type === 'scan_wifi' && b.status === 'done' && Array.isArray(b.result?.networks)) {
+      const nets = b.result.networks
+        .filter((n) => n && typeof n.ssid === 'string' && n.ssid && Number.isFinite(n.rssi))
+        .slice(0, 40)
+        .map((n) => ({ ssid: n.ssid.slice(0, 64), rssi: Math.max(-200, Math.min(0, Math.round(n.rssi))) }));
+      await query('UPDATE devices SET wifi_scan = ? WHERE id = ?', [JSON.stringify(nets), req.device.id]);
+    }
     // Older players don't report device owner in heartbeats; a refused reboot tells us.
     if (b.status === 'failed' && /device owner/i.test(String(b.result?.error ?? ''))) {
       await query('UPDATE devices SET device_owner = 0 WHERE id = ?', [req.device.id]);

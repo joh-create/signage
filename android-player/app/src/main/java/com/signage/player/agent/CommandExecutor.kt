@@ -89,7 +89,16 @@ class CommandExecutor(
         "update_app" -> updateApp(cmd)
         "set_server_url" -> setServerUrl(cmd)
         "set_wifi" -> setWifi(cmd)
+        "scan_wifi" -> scanWifi()
         else -> "failed" to errorJson("unknown command ${cmd.type}")
+    }
+
+    /** Fresh Wi-Fi scan for the dashboard's "Scan now": report the list right away (no heartbeat wait). */
+    private suspend fun scanWifi(): Outcome {
+        val nets = withContext(Dispatchers.IO) { WifiHelper.scanNow(context) }
+        val arr = org.json.JSONArray()
+        nets.forEach { arr.put(JSONObject().put("ssid", it.ssid).put("rssi", it.rssi)) }
+        return "done" to JSONObject().put("networks", arr)
     }
 
     private suspend fun screenshot(): Outcome {

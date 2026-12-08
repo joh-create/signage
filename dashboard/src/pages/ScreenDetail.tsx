@@ -388,6 +388,35 @@ function WifiCard({ device: d, reload }: { device: DeviceDetail; reload: () => P
   const [show, setShow] = useState(false);
   const OTHER = '\u0000other';
 
+  const [scanning, setScanning] = useState(false);
+  const scanCmd = d.commands.find((c) => c.type === 'scan_wifi');
+  const scanId = useRef<number | null>(null);
+
+  // After "Scan now": poll until the TV has answered the scan command (or ~75 s), then stop.
+  useEffect(() => {
+    if (!scanning) return;
+    const started = Date.now();
+    const t = window.setInterval(() => {
+      if (Date.now() - started > 75_000) { setScanning(false); toast('The TV did not answer the scan. It may be offline.'); return; }
+      void reload();
+    }, 3000);
+    return () => window.clearInterval(t);
+  }, [scanning, reload, toast]);
+  useEffect(() => {
+    if (scanning && scanCmd && scanCmd.id === scanId.current && (scanCmd.status === 'done' || scanCmd.status === 'failed')) {
+      setScanning(false);
+      if (scanCmd.status === 'failed') toast('The TV could not scan for networks');
+    }
+  }, [scanning, scanCmd, toast]);
+
+  const scanNow = async () => {
+    const r = await run(() => api.sendCommand(d.id, 'scan_wifi'));
+    if (r) {
+      scanId.current = (r as { id?: number }).id ?? null;
+      setScanning(true);
+    }
+  };
+
   const last = d.commands.find((c) => c.type === 'set_wifi');
   const inFlight = last && (last.status === 'pending' || last.status === 'sent');
   const ssid = selected === OTHER ? other.trim() : selected ?? '';
@@ -415,7 +444,7 @@ function WifiCard({ device: d, reload }: { device: DeviceDetail; reload: () => P
   return (
     <Card
       title="Wi-Fi / network"
-      actions={<Button size="sm" variant="secondary" onClick={() => void reload()}>Refresh list</Button>}
+      actions={<Button size="sm" variant="secondary" disabled={scanning || busy} onClick={() => void scanNow()}>{scanning ? 'Scanning…' : 'Scan now'}</Button>}
     >
       <dl className="kv">
         <dt>Connected to</dt><dd>{d.wifiSsid ?? '—'} <span className="muted small">{d.wifiSsid ? signalLabel(d.wifiRssi) : ''}</span></dd>

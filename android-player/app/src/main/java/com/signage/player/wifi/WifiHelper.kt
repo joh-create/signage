@@ -114,6 +114,14 @@ object WifiHelper {
             .take(25)
     }.getOrDefault(emptyList())
 
+    /** Starts a fresh scan, waits a few seconds for it, and returns what the TV can see. Call off the main thread. */
+    suspend fun scanNow(context: Context, waitMs: Long = 4_000L): List<Network> {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        runCatching { wm.startScan() }
+        kotlinx.coroutines.delay(waitMs)
+        return nearby(context)
+    }
+
     /** On start: if nothing is connected but we have saved credentials, re-apply them. */
     fun ensureConnected(context: Context, settings: Settings) {
         val ssid = settings.wifiSsid ?: return
