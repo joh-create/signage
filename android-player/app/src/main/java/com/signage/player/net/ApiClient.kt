@@ -148,6 +148,14 @@ class ApiClient(private val settings: Settings) {
         false // malformed URL
     }
 
+    /** Like [isReachable] but returns why it failed (null = reachable): DNS, timeout, TLS or an HTTP status. */
+    fun probe(serverUrl: String): String? = try {
+        http.newCall(Request.Builder().url(serverUrl.trimEnd('/') + "/healthz").get().build()).execute()
+            .use { if (it.isSuccessful) null else "HTTP ${it.code}" }
+    } catch (e: Exception) {
+        "${e.javaClass.simpleName}: ${e.message?.take(80) ?: ""}"
+    }
+
     /** Returns null when no release is available (404). */
     fun appUpdate(releaseId: Long?): JSONObject? = try {
         getJson("/device/app-update" + (releaseId?.let { "?releaseId=$it" } ?: ""))
