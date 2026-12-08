@@ -68,6 +68,12 @@ object WifiHelper {
         return if (enabled) id else -1
     }
 
+    /** Current link state name (e.g. FOUR_WAY_HANDSHAKE, COMPLETED, DISCONNECTED) for diagnosing a failed join. */
+    fun linkState(context: Context): String = runCatching {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        wm.connectionInfo.supplicantState.name
+    }.getOrDefault("UNKNOWN")
+
     /** System id of the network we are on now (-1 = none). */
     fun currentNetworkId(context: Context): Int =
         (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.connectionInfo?.networkId ?: -1

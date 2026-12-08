@@ -205,7 +205,14 @@ class CommandExecutor(
         }
         val server = settings.serverUrl
         // Compare network ids, not names: Android hides the current name without the location permission.
-        val joined = waitUntil(WIFI_JOIN_TIMEOUT_MS) { WifiHelper.currentNetworkId(context) == newId && api.isReachable(server) }
+        val seen = linkedSetOf<String>() // link states passed through while joining, for the failure reason
+        var onNetwork = false
+        val joined = waitUntil(WIFI_JOIN_TIMEOUT_MS) {
+            seen.add(WifiHelper.linkState(context))
+            val on = WifiHelper.currentNetworkId(context) == newId
+            if (on) onNetwork = true
+            on && api.isReachable(server)
+        }
         if (joined) {
             settings.wifiSsid = ssid
             settings.wifiPassword = password
@@ -222,7 +229,13 @@ class CommandExecutor(
                     WifiHelper.connect(context, previousSsid, settings.wifiPassword.orEmpty()))
         }
         val back = restored && waitUntil(WIFI_JOIN_TIMEOUT_MS) { api.isReachable(server) }
-        val msg = "could not connect to '$ssid' (wrong password or out of range); " +
+        val reason = when {
+            onNetwork -> "joined the network but it has no internet (check the hotspot's mobile data)"
+            "FOUR_WAY_HANDSHAKE" in seen || "GROUP_HANDSHAKE" in seen -> "the password was rejected (wrong password or unsupported security, use WPA2)"
+            "ASSOCIATING" in seen || "ASSOCIATED" in seen || "AUTHENTICATING" in seen -> "the network did not accept the TV (check password and WPA2 security)"
+            else -> "the TV could not join it (not in range or hotspot off)"
+        }
+        val msg = "could not connect to '$ssid': $reason [${seen.joinToString(",")}]; " +
             if (back) "kept the previous network" else "could not return to the previous network either"
         report(cmd.id, "failed", errorJson(msg))
         return null
