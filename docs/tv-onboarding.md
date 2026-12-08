@@ -46,7 +46,7 @@ Bring:
 Until the TV is paired and has synced once, its hidden admin screen opens without a code. After that it needs a one-time
 code from the dashboard. So do the setup now.
 
-1. Open the admin screen: press **OK on the remote 5 times quickly** (or press Back), then choose **Settings**.
+1. Open the admin screen: press **OK on the remote 5 times quickly** (or press Back), then choose **Settings**. **Allow the Location prompt**: without it the TV cannot list Wi-Fi networks and the dashboard's *Scan now* returns nothing.
 2. **Wi-Fi:** only if you're not using the LAN cable. Tap **Choose from nearby networks**, allow Location if asked (Android hides Wi-Fi names without it; also switch Location on in the TV's settings if the list is empty), pick the network, type the password, then *Save & connect*. You can still type the name by hand for a hidden network.
 3. **Launcher lock (Accessibility):** open it, switch **Signage Player ON**, allow it. This makes the TV go straight to the
    ads on boot instead of showing the TV home first.

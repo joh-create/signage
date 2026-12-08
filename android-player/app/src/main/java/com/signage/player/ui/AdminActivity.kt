@@ -46,6 +46,11 @@ class AdminActivity : AppCompatActivity() {
         setContentView(R.layout.activity_admin)
         val settings = Graph.settings
 
+        // Android hides Wi-Fi names (dashboard scan, nearby list) without location permission: ask once on setup.
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), REQ_LOCATION)
+        }
+
         statusText = findViewById(R.id.statusText)
         val wifiSsid = findViewById<EditText>(R.id.wifiSsid).apply { setText(settings.wifiSsid.orEmpty()) }
         val wifiPassword = findViewById<EditText>(R.id.wifiPassword)

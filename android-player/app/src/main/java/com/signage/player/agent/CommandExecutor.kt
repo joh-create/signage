@@ -101,6 +101,9 @@ class CommandExecutor(
 
     /** Fresh Wi-Fi scan for the dashboard's "Scan now": report the list right away (no heartbeat wait). */
     private suspend fun scanWifi(): Outcome {
+        if (context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return "failed" to errorJson("Location permission is not granted on the TV (Android hides Wi-Fi names without it). Open the TV admin screen, tap 'Choose from nearby networks' and Allow.")
+        }
         val nets = withContext(Dispatchers.IO) { WifiHelper.scanNow(context) }
         val arr = org.json.JSONArray()
         nets.forEach { arr.put(JSONObject().put("ssid", it.ssid).put("rssi", it.rssi)) }
