@@ -34,21 +34,81 @@ let lenisInstance: Lenis | null = null;
 /** The active Lenis instance (null under reduced motion or before mount). */
 export const getLenis = () => lenisInstance;
 
-/** Lenis smooth scrolling for the landing page; anchors are offset below the floating nav. */
+/** Space kept between the viewport top and an anchor's landing point (floating nav 16 + 64 + gap). */
+const ANCHOR_GAP = 104;
+
+/** Document Y of an element's layout box, ignoring CSS transforms (reveal/parallax offsets). */
+function layoutTop(el: HTMLElement) {
+  let y = 0;
+  let node: HTMLElement | null = el;
+  while (node) {
+    y += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return y;
+}
+
+/**
+ * Where an anchor should land. Sections overlap the previous section's curved bottom
+ * (negative margin + tall top padding), so their top edge sits far above the content.
+ * Land on the section heading instead, just below the nav.
+ */
+function anchorY(target: HTMLElement) {
+  const head = target.tagName === 'SECTION' ? target.querySelector<HTMLElement>('.lp-head') : null;
+  const el = head ?? target;
+  return Math.max(0, layoutTop(el) - ANCHOR_GAP);
+}
+
+/** Smooth-scroll to an in-page anchor ("#dashboard"), correcting once for late layout shifts. */
+export function scrollToAnchor(hash: string) {
+  const target = document.getElementById(decodeURIComponent(hash.replace(/^#/, '')));
+  if (!target) return false;
+  const lenis = lenisInstance;
+  if (!lenis) {
+    window.scrollTo({ top: anchorY(target), behavior: 'auto' });
+    return true;
+  }
+  lenis.scrollTo(anchorY(target), {
+    duration: 1.1,
+    force: true, // the mobile drawer may still have Lenis stopped at click time
+    onComplete: () => {
+      // Lazy content or entrance animations may have moved the target while scrolling.
+      const y = anchorY(target);
+      if (Math.abs(window.scrollY - y) > 4) lenis.scrollTo(y, { duration: 0.4, force: true });
+    },
+  });
+  return true;
+}
+
+/** Lenis smooth scrolling for the landing page; in-page anchors land on the section heading. */
 export function useSmoothScroll() {
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
-    if (reduced) return;
-    const lenis = new Lenis({
-      autoRaf: true,
-      duration: 1.1,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      anchors: { offset: -96 },
-    });
-    lenisInstance = lenis;
+    if (!reduced) {
+      const lenis = new Lenis({
+        autoRaf: true,
+        duration: 1.1,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      });
+      lenisInstance = lenis;
+    }
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+      const hash = a?.getAttribute('href');
+      if (!a || !hash || hash === '#' || hash === '#main') return;
+      if (!scrollToAnchor(hash)) return;
+      e.preventDefault();
+      history.replaceState(history.state, '', hash);
+    };
+    document.addEventListener('click', onClick);
     return () => {
-      lenis.destroy();
-      if (lenisInstance === lenis) lenisInstance = null;
+      document.removeEventListener('click', onClick);
+      const lenis = lenisInstance;
+      if (lenis) {
+        lenis.destroy();
+        lenisInstance = null;
+      }
     };
   }, [reduced]);
 }

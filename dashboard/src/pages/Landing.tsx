@@ -7,7 +7,7 @@ import { BRAND, BRAND_TAGLINE } from '../components/common';
 import { SiteNav } from '../components/landing/SiteNav';
 import { SiteFooter } from '../components/landing/SiteFooter';
 import { HeroScene } from '../components/landing/HeroScene';
-import { CustomCursor, Magnetic, ParallaxScene, ProgressRail, getLenis, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
+import { CustomCursor, Magnetic, ParallaxScene, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
 import { HeroBackground } from '../components/landing/HeroBackground';
 import { CtaMiniDash, FinalCtaTv } from '../components/landing/FinalCtaTv';
 import { ProofBand, type StatItem } from '../components/landing/TrustStats';
@@ -312,12 +312,6 @@ export function LandingPage() {
               href="#proof"
               className="lp-arc-btn"
               aria-label="Scroll down to ELB in numbers"
-              onClick={(e) => {
-                const l = getLenis();
-                if (!l) return;
-                e.preventDefault();
-                l.scrollTo('#proof', { offset: -96 });
-              }}
             >
               <ChevronDown size={22} aria-hidden />
             </a>
