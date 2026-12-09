@@ -6,7 +6,7 @@ import { API_URL } from '../api';
 import { BRAND, BRAND_TAGLINE } from '../components/common';
 import { SiteNav } from '../components/landing/SiteNav';
 import { SiteFooter } from '../components/landing/SiteFooter';
-import { PinnedHero } from '../components/landing/pinned/PinnedHero';
+import { CinematicHero } from '../components/landing/CinematicHero';
 import { CustomCursor, Magnetic, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
 import { CtaMiniDash, FinalCtaTv } from '../components/landing/FinalCtaTv';
 import { ProofBand, type StatItem } from '../components/landing/TrustStats';
@@ -30,6 +30,8 @@ import '../landing.css';
 import '../landing-v2.css';
 import '../landing-v3.css';
 import '../landing-v4.css';
+import '../components/landing/hero-nav.css';
+import '../components/landing/cinematic-hero.css';
 
 /** Heavy, below-the-fold chart code is split into its own chunk. */
 const LiveDashboard = lazy(() => import('../components/landing/LiveDashboard'));
@@ -154,8 +156,8 @@ export function LandingPage() {
       <ProgressRail sections={RAIL} hideOn={RAIL_HIDE_ON} />
 
       <main id="main" tabIndex={-1}>
-        {/* ================= Hero (pinned, scroll-driven; see components/landing/pinned) ================= */}
-        <PinnedHero />
+        {/* ================= Hero (cinematic: copy left, display network right) ================= */}
+        <CinematicHero />
 
         {/* ================= Proof counters + brand marquee (off-white) ================= */}
         <ProofBand stats={statItems} />
