@@ -2,7 +2,6 @@ import { Suspense, lazy, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Loading } from './components/common';
-import { LandingPage } from './pages/Landing';
 
 function lazyExport<T extends Record<string, unknown>, K extends keyof T>(
   loader: () => Promise<T>,
@@ -11,6 +10,7 @@ function lazyExport<T extends Record<string, unknown>, K extends keyof T>(
   return lazy(() => loader().then((mod) => ({ default: mod[key] as ComponentType })));
 }
 
+const LandingPage = lazyExport(() => import('./pages/Landing'), 'LandingPage');
 // Alternative landing designs are split out so their code (GSAP for Cinematic) never loads on the main page.
 const LandingClassicPage = lazyExport(() => import('./pages/LandingClassic'), 'LandingClassicPage');
 const LandingCinematicPage = lazyExport(() => import('./pages/LandingCinematic'), 'LandingCinematicPage');
