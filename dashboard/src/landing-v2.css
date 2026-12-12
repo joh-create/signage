@@ -29,8 +29,7 @@ html.lenis, html.lenis body { height: auto; }
   --nav-h: 64px;
   inset: 16px 16px auto; margin-inline: auto; max-width: 1280px; height: var(--nav-h);
   border-radius: 999px; border: 1px solid rgba(11, 6, 24, 0.08); border-bottom: 1px solid rgba(11, 6, 24, 0.08);
-  background: rgba(250, 248, 245, 0.78);
-  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  background: rgba(250, 248, 245, 0.94);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 18px 40px -24px rgba(11, 6, 24, 0.45);
   will-change: transform;
 }
@@ -90,7 +89,7 @@ html.lenis, html.lenis body { height: auto; }
 .sc-layer { inset: 0; }
 .sc-tv { position: relative; z-index: 3; }
 .sc-back { z-index: 0; }
-.sc-glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; animation: sc-drift 18s ease-in-out infinite alternate; }
+.sc-glow { position: absolute; border-radius: 50%; opacity: 0.55; animation: sc-drift 18s ease-in-out infinite alternate; }
 .sc-glow-a { width: 46%; height: 46%; left: 6%; top: 4%; background: radial-gradient(closest-side, rgb(127 85 236 / 0.7), transparent); }
 .sc-glow-b { width: 40%; height: 40%; right: 2%; bottom: 8%; background: radial-gradient(closest-side, rgb(16 185 129 / 0.45), transparent); animation-delay: -6s; }
 @keyframes sc-drift { to { transform: translate(8%, -6%) scale(1.1); } }
@@ -479,9 +478,9 @@ html.has-kit-cursor .lp input { cursor: text !important; }
 .hs-stage.is-paused *, .hs-stage.is-paused *::before, .hs-stage.is-paused *::after { animation-play-state: paused !important; }
 .hs-layer { position: absolute; inset: 0; pointer-events: none; }
 .hs-bg { z-index: 0; }
-.hs-orb { position: absolute; border-radius: 50%; filter: blur(50px); animation: sc-drift 16s ease-in-out infinite alternate; }
-.hs-orb-a { width: 45%; height: 45%; left: -8%; bottom: -10%; background: rgb(16 185 129 / 0.25); }
-.hs-orb-b { width: 40%; height: 40%; right: 4%; top: 10%; background: rgb(192 38 211 / 0.22); animation-delay: -7s; }
+.hs-orb { position: absolute; border-radius: 50%; animation: sc-drift 16s ease-in-out infinite alternate; }
+.hs-orb-a { width: 45%; height: 45%; left: -8%; bottom: -10%; background: radial-gradient(closest-side, rgb(16 185 129 / 0.3), transparent); }
+.hs-orb-b { width: 40%; height: 40%; right: 4%; top: 10%; background: radial-gradient(closest-side, rgb(192 38 211 / 0.26), transparent); animation-delay: -7s; }
 .hs-layer.hs-grid { z-index: 0; inset: -24px; background-image: linear-gradient(90deg, rgb(216 196 255 / 0.07) 1px, transparent 1px), linear-gradient(rgb(216 196 255 / 0.07) 1px, transparent 1px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent); mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent); }
 .hs-mid { z-index: 1; }
 .hs-front { z-index: 6; }

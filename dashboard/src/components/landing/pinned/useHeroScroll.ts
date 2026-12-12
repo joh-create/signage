@@ -52,34 +52,51 @@ export function useHeroScroll(rootRef: RefObject<HTMLElement>, reduced: boolean)
           const ghostA = one('.ph-ghost--a');
           const ghostB = one('.ph-ghost--b');
           const head = one('.ph-head');
-          const lead = one('.ph-lead');
-          const ctas = one('.ph-ctas');
 
-          /* ---------------- ENTRY ---------------- */
-          const entry = gsap.timeline({ defaults: { ease: ENTRY.ease } });
+          /* ---------------- ENTRY: bg, headline, pink echo, centre, left, right, copy ---------------- */
+          const floats: gsap.core.Tween[] = [];
+          let visible = true;
+          // Idle float and mouse parallax only run while the hero is on screen.
+          const io = new IntersectionObserver(([e]) => {
+            visible = e.isIntersecting;
+            floats.forEach((t) => (visible ? t.resume() : t.pause()));
+          });
+          io.observe(root);
+          // Held until the display font is ready (or 900ms at most) so the headline is measured and revealed once.
+          const entry = gsap.timeline({ defaults: { ease: ENTRY.ease }, paused: true });
+          const fonts = document.fonts;
+          const start = () => entry.play();
+          if (!fonts || fonts.status === 'loaded') start();
+          else Promise.race([fonts.ready, new Promise((r) => window.setTimeout(r, 900))]).then(start);
           entry
-            .from(words, { yPercent: 115, rotate: 3, duration: ENTRY.wordDuration, stagger: ENTRY.wordStagger }, 0.1)
-            .from(ghosts, { opacity: 0, duration: 0.9, ease: 'power2.out' }, 0.9)
-            .from('.ph-announce', { y: -14, opacity: 0, duration: 0.8, ease: 'power3.out' }, 0.45)
-            .from(lead, { clipPath: 'inset(0 0 100% 0)', y: 14, opacity: 0, duration: 0.9, ease: 'power3.out' }, 0.9)
-            .from(ctas, { clipPath: 'inset(0 100% 0 0)', opacity: 0, duration: 0.9, ease: 'power3.out' }, 1.0)
-            .from('.ph-glow', { opacity: 0, scale: 0.85, duration: 1.6, stagger: 0.15, ease: 'power2.out' }, 0);
+            .from('.ph-bg', { opacity: 0, duration: 1.4, ease: 'power2.out' }, ENTRY.bg)
+            .from('.ph-glow', { scale: 0.85, duration: 1.8, stagger: 0.15, ease: 'power2.out' }, ENTRY.bg)
+            .from(words, { yPercent: 118, duration: ENTRY.wordDuration, stagger: ENTRY.wordStagger }, ENTRY.words)
+            .from('.ph-announce', { y: -12, opacity: 0, duration: 0.8, ease: 'power3.out' }, ENTRY.words + 0.2)
+            .from(ghosts, { opacity: 0, xPercent: (i) => (i === 0 ? -4 : 4), duration: 1.1, stagger: 0.18, ease: 'power3.out' }, ENTRY.ghost);
 
-          IDS.forEach((id) => {
+          // Centre first, then left, then right, each settling with a smooth scale + position.
+          (['center', 'left', 'right'] as CardId[]).forEach((id) => {
             const c = CARDS[id];
             const el = card(id);
             gsap.set(el, { transformPerspective: 1000 });
             entry.from(
               el,
-              { xPercent: c.from.x * (small ? 0.6 : 1) * 2.4, yPercent: c.from.y * 1.2, rotationY: c.from.rotateY, opacity: 0, scale: 0.9, duration: ENTRY.cardDuration, ease: 'expo.out' },
-              0.35 + c.delay * 2,
+              { x: `${c.from.x * (small ? 0.5 : 1)}vw`, y: `${c.from.y}vh`, rotationY: c.from.rotateY, scale: id === 'center' ? 0.82 : 0.9, opacity: 0, duration: ENTRY.cardDuration, ease: 'expo.out' },
+              ENTRY.cards + c.delay,
             );
           });
+
+          entry
+            .from('.ph-copy', { y: 16, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'power3.out' }, ENTRY.copy)
+            .from('.ph-ctas', { y: 18, opacity: 0, duration: 0.9, ease: 'power3.out' }, ENTRY.copy)
+            .from('.ph-badge', { opacity: 0, y: 8, duration: 0.7, stagger: 0.15, ease: 'power2.out' }, ENTRY.copy + 0.15);
           entry.eventCallback('onComplete', () => {
             // Idle float starts once the cards have landed; it lives on its own layer.
             IDS.forEach((id) => {
-              gsap.to(card(id, '.ph-card-float'), { y: FLOAT[id][0] * (id === 'center' ? 1 : -1), duration: FLOAT[id][1], ease: 'sine.inOut', yoyo: true, repeat: -1 });
+              floats.push(gsap.to(card(id, '.ph-card-float'), { y: FLOAT[id][0] * (id === 'center' ? 1 : -1), duration: FLOAT[id][1], ease: 'sine.inOut', yoyo: true, repeat: -1 }));
             });
+            if (!visible) floats.forEach((t) => t.pause());
           });
 
           /* ---------------- MOUSE PARALLAX (desktop pointer only) ---------------- */
@@ -128,7 +145,7 @@ export function useHeroScroll(rootRef: RefObject<HTMLElement>, reduced: boolean)
             );
           });
           // Sides recede while the centre card becomes the focus, then everything releases naturally.
-          tl.to(['[data-card="left"] .ph-card-fly', '[data-card="right"] .ph-card-fly'], { opacity: 0.45, duration: T.release[1] - T.release[0] }, T.release[0]);
+          tl.to(['[data-card="left"] .ph-card-fly', '[data-card="right"] .ph-card-fly'], { opacity: 0.55, duration: T.release[1] - T.release[0] }, T.release[0]);
 
           const [h0, h1] = T.headline;
           gsap.set(head, { transformOrigin: '50% 40%', willChange: 'transform' });
@@ -143,6 +160,7 @@ export function useHeroScroll(rootRef: RefObject<HTMLElement>, reduced: boolean)
           tl.to('.ph-glow--c', { scale: 1.3, duration: 1 }, 0);
 
           return () => {
+            io.disconnect();
             if (onMove) stage.removeEventListener('pointermove', onMove);
           };
         },

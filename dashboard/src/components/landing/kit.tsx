@@ -113,6 +113,24 @@ export function useSmoothScroll() {
   }, [reduced]);
 }
 
+/* ------------------------------------------------------------------ useOffscreenPause */
+/**
+ * Pauses infinite CSS animations (orbs, glows, marquees) in `main > section`s that are off-screen by toggling
+ * `.is-offscreen` (see landing-perf.css). Off-screen work is wasted frames, and it adds up on slow GPUs.
+ */
+export function useOffscreenPause(root: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.classList.toggle('is-offscreen', !e.isIntersecting)),
+      { rootMargin: '120px 0px' },
+    );
+    el.querySelectorAll(':scope > main > section, :scope > main > div, :scope > footer').forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [root]);
+}
+
 /* ------------------------------------------------------------------ Reveal */
 /** Fade + 24px slide-up once in view. `stagger` staggers direct children marked with <RevealItem>. */
 export function Reveal({
@@ -206,21 +224,13 @@ export function SplitHeading({
     if (reduced || shown) return;
     const el = ref.current;
     if (!el) return;
-    const check = () => {
-      const r = el.getBoundingClientRect();
-      // Reveal if in viewport OR already scrolled above viewport
-      if (r.top <= window.innerHeight * 0.96) setShown(true);
-    };
-    check();
-    const io = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(([e]) => { if (e.isIntersecting) setShown(true); }, { threshold: 0.05 })
-      : null;
-    io?.observe(el);
-    window.addEventListener('scroll', check, { passive: true });
-    return () => {
-      io?.disconnect();
-      window.removeEventListener('scroll', check);
-    };
+    if (typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    // Reveal when it enters the viewport, or if it is already above it (e.g. page restored mid-scroll).
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting || e.boundingClientRect.top < 0) setShown(true);
+    }, { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
   }, [reduced, shown]);
 
   return (
@@ -429,68 +439,81 @@ export function CustomCursor() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const desktop = finePointer && wide;
   const reduced = usePrefersReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
-  const [label, setLabel] = useState<string | null>(null);
-  const [hot, setHot] = useState(false);
-  const [plain, setPlain] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const labelRef = useRef<HTMLSpanElement>(null);
   const on = desktop && !reduced;
 
   useEffect(() => {
     if (!on) return;
+    const root = rootRef.current;
+    const dot = dotRef.current;
+    const ring = ringRef.current;
+    const labelEl = labelRef.current;
+    if (!root || !dot || !ring || !labelEl) return;
     document.documentElement.classList.add('has-kit-cursor');
+
     let tx = -100, ty = -100, rx = -100, ry = -100, raf = 0;
+    let lastTarget: EventTarget | null = null;
+    let shown = false;
+    let scrollTimer = 0;
+
+    // One frame loop writes both transforms (compositor-only); it parks itself once the ring catches up.
     const tick = () => {
-      rx += (tx - rx) * 0.2;
-      ry += (ty - ry) * 0.2;
-      if (dotRef.current) dotRef.current.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
-      if (ringRef.current) ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      rx += (tx - rx) * 0.28;
+      ry += (ty - ry) * 0.28;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
       raf = Math.abs(tx - rx) + Math.abs(ty - ry) > 0.3 ? requestAnimationFrame(tick) : 0;
     };
-    // Content scrolls under a still pointer, so the label is re-read on scroll as well as on move.
+
+    // Content scrolls under a still pointer, so the hovered element is re-read after scrolling settles.
+    // Only runs when the element under the pointer changed; classes and label are written directly (no React renders).
     const readTarget = (t: HTMLElement | null) => {
       const tagged = t?.closest<HTMLElement>('[data-cursor]');
       const inHero = Boolean(t?.closest('.lp-hero'));
       const interactive = Boolean(tagged || t?.closest('a, button, [role="tab"], summary, [role="button"]'));
-      // Show ring only on buttons/links (outside hero); plain 8px dot over text content & hero.
-      setPlain(inHero || !interactive);
-      setLabel(inHero ? null : tagged?.dataset.cursor || null);
-      setHot(Boolean(!inHero && interactive && !tagged));
+      const label = inHero ? null : tagged?.dataset.cursor || null;
+      root.classList.toggle('is-plain', inHero || !interactive);
+      root.classList.toggle('has-label', Boolean(label));
+      root.classList.toggle('is-hot', Boolean(!inHero && interactive && !tagged));
+      if (labelEl.textContent !== (label ?? '')) labelEl.textContent = label ?? '';
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       tx = e.clientX; ty = e.clientY;
-      setVisible(true);
-      readTarget(e.target as HTMLElement | null);
+      dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      if (!shown) { shown = true; rx = tx; ry = ty; root.classList.add('is-visible'); }
+      if (e.target !== lastTarget) { lastTarget = e.target; readTarget(e.target as HTMLElement | null); }
       if (!raf) raf = requestAnimationFrame(tick);
     };
-    let scrollRaf = 0;
     const onScroll = () => {
-      if (scrollRaf || tx < 0) return;
-      scrollRaf = requestAnimationFrame(() => {
-        scrollRaf = 0;
-        readTarget(document.elementFromPoint(tx, ty) as HTMLElement | null);
-      });
+      if (tx < 0) return;
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        const el = document.elementFromPoint(tx, ty);
+        lastTarget = el;
+        readTarget(el as HTMLElement | null);
+      }, 120);
     };
-    const onLeave = () => setVisible(false);
+    const onLeave = () => { shown = false; root.classList.remove('is-visible'); };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('mouseleave', onLeave);
     return () => {
       cancelAnimationFrame(raf);
-      cancelAnimationFrame(scrollRaf);
-      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(scrollTimer);
       document.documentElement.classList.remove('has-kit-cursor');
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('mouseleave', onLeave);
     };
   }, [on]);
 
   if (!on) return null;
   return (
-    <div className={`kit-cursor ${visible ? 'is-visible' : ''} ${label ? 'has-label' : ''} ${hot ? 'is-hot' : ''} ${plain ? 'is-plain' : ''}`} aria-hidden="true">
-      <div ref={ringRef} className="kit-cursor-ring"><span>{label}</span></div>
+    <div ref={rootRef} className="kit-cursor is-plain" aria-hidden="true">
+      <div ref={ringRef} className="kit-cursor-ring"><span ref={labelRef} /></div>
       <div ref={dotRef} className="kit-cursor-dot" />
     </div>
   );
@@ -503,7 +526,9 @@ export function ProgressRail({ sections, hideOn = [] }: { sections: { id: string
   const [active, setActive] = useState(0);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    const onScroll = () => {
+    let raf = 0;
+    const run = () => {
+      raf = 0;
       const y = window.innerHeight * 0.4;
       let idx = 0;
       sections.forEach((s, i) => {
@@ -512,9 +537,10 @@ export function ProgressRail({ sections, hideOn = [] }: { sections: { id: string
       });
       setActive(idx);
     };
-    onScroll();
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(run); };
+    run();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); };
   }, [sections]);
   // Fade the rail out while the closing sections (final CTA, crossing ribbons, footer) are on screen.
   const hideKey = hideOn.join(',');
@@ -523,24 +549,12 @@ export function ProgressRail({ sections, hideOn = [] }: { sections: { id: string
     const els = hideKey.split(',').map((s) => document.querySelector(s)).filter(Boolean) as Element[];
     if (!els.length) return;
     const seen = new Set<Element>();
-    const sync = () => {
-      const anyVisible = els.some((el) => {
-        const r = el.getBoundingClientRect();
-        return r.top < window.innerHeight && r.bottom > 0;
-      });
-      setHidden(seen.size > 0 || anyVisible);
-    };
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
-      sync();
+      setHidden(seen.size > 0);
     });
     els.forEach((el) => io.observe(el));
-    window.addEventListener('scroll', sync, { passive: true });
-    sync();
-    return () => {
-      io.disconnect();
-      window.removeEventListener('scroll', sync);
-    };
+    return () => io.disconnect();
   }, [hideKey]);
   return (
     <nav className={`kit-rail ${hidden ? 'is-hidden' : ''}`} aria-label="Page sections">

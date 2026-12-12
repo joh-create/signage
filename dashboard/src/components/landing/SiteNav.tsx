@@ -228,54 +228,94 @@ export function SiteNav() {
       magY.set(0);
       return;
     }
-    const onMove = (e: PointerEvent) => {
+    // The button's centre is cached (the nav is fixed, so it only changes on resize); pointer moves then cost
+    // plain arithmetic instead of a layout read, and nothing is written while the pointer is far away.
+    const radius = 92;
+    let cx = 0, cy = 0, ready = false, pulled = false;
+    const measure = () => {
       const el = regRef.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
+      cx = r.left + r.width / 2;
+      cy = r.top + r.height / 2;
+      ready = true;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!ready) measure();
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      if (Math.abs(dx) > radius || Math.abs(dy) > radius) {
+        if (pulled) { pulled = false; magX.set(0); magY.set(0); }
+        return;
+      }
       const dist = Math.hypot(dx, dy);
-      const radius = 92;
       if (dist < radius && dist > 0.1) {
         const pull = (1 - dist / radius) * 6;
+        pulled = true;
         magX.set((dx / dist) * pull);
         magY.set((dy / dist) * pull);
-      } else {
+      } else if (pulled) {
+        pulled = false;
         magX.set(0);
         magY.set(0);
       }
     };
+    const invalidate = () => { ready = false; };
     window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
+    window.addEventListener('resize', invalidate, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('resize', invalidate);
+    };
   }, [desktopPointer, reduced, magX, magY]);
 
   // Active section: the last tracked section whose top has passed 36% of the viewport.
   useEffect(() => {
     const hrefs = [...NAV_LINKS.map((l) => l.href), ...PRODUCT_SECTIONS];
-    const update = () => {
+    // Section tops are cached in document coordinates and re-measured only when the page size changes, so the
+    // scroll handler does no layout reads. It runs at most once per frame.
+    let tops: { href: string; top: number }[] = [];
+    const measure = () => {
+      const y = window.scrollY;
+      tops = hrefs.flatMap((h) => {
+        const el = document.querySelector<HTMLElement>(h);
+        return el ? [{ href: h, top: el.getBoundingClientRect().top + y }] : [];
+      });
+    };
+    let raf = 0;
+    const run = () => {
+      raf = 0;
       const y = window.scrollY;
       setScrolled(y > 24);
       if (y < 220) {
         setActive('');
         return;
       }
-      const triggerY = window.innerHeight * 0.36;
+      const triggerY = y + window.innerHeight * 0.36;
       let current = '';
       let best = -Infinity;
-      for (const h of hrefs) {
-        const el = document.querySelector<HTMLElement>(h);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top;
-        if (top <= triggerY && top > best) {
-          best = top;
-          current = h;
+      for (const t of tops) {
+        if (t.top <= triggerY && t.top > best) {
+          best = t.top;
+          current = t.href;
         }
       }
       setActive(PRODUCT_SECTIONS.includes(current) ? PRODUCT_ACCENT.href : current);
     };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(run); };
+    const remeasure = () => { measure(); onScroll(); };
+    measure();
+    run();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(remeasure) : null;
+    ro?.observe(document.body);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', remeasure, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', remeasure);
+    };
   }, []);
 
   // Mobile menu: scroll lock, Lenis stop, focus trap, Esc.

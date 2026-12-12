@@ -81,6 +81,7 @@
 
   /* ---------- Typography (Bricolage Grotesque display · Plus Jakarta Sans UI/body · JetBrains Mono labels) ---------- */
   --elb-font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --elb-font-impact: "Anton", "Bebas Neue", "League Gothic", Impact, "Bricolage Grotesque", sans-serif; /* hero headline face */
   --elb-font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --elb-font-label: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --elb-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;

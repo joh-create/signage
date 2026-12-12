@@ -8,7 +8,7 @@ import { SiteNav } from '../components/landing/SiteNav';
 import { DesignSwitch } from '../components/landing/DesignSwitch';
 import { SiteFooter } from '../components/landing/SiteFooter';
 import { CinematicHero } from '../components/landing/CinematicHero';
-import { CustomCursor, Magnetic, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
+import { CustomCursor, Magnetic, useOffscreenPause, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
 import { CtaMiniDash, FinalCtaTv } from '../components/landing/FinalCtaTv';
 import { ProofBand, type StatItem } from '../components/landing/TrustStats';
 import { HowItWorks } from '../components/landing/HowItWorks';
@@ -31,6 +31,7 @@ import '../landing.css';
 import '../landing-v2.css';
 import '../landing-v3.css';
 import '../landing-v4.css';
+import '../landing-perf.css';
 import '../components/landing/hero-nav.css';
 import '../components/landing/cinematic-hero.css';
 
@@ -130,6 +131,7 @@ export function LandingPage() {
   useReveal(rootRef);
   useSpotlight(rootRef);
   useSmoothScroll();
+  useOffscreenPause(rootRef);
 
   useEffect(() => {
     const prevTitle = document.title;

@@ -86,7 +86,8 @@ export function SiteFooter() {
           <form className="ft-news" onSubmit={subscribe} noValidate>
             <h2 className="lp-label">Newsletter</h2>
             <p>New screens and locations, once a month.</p>
-            <label htmlFor={emailId} className="sr-only">Email address</label>
+            <div className="ft-news-form">
+            <label htmlFor={emailId} className="ft-news-label">Email address</label>
             <div className={`ft-news-field ${state === 'error' ? 'is-error' : ''}`}>
               <input
                 id={emailId}
@@ -106,6 +107,7 @@ export function SiteFooter() {
               {state === 'error' && <span id={errId} className="is-error">Enter a valid email, like you@business.com</span>}
               {state === 'done' && <span className="is-ok">Thanks! You’re on the list.</span>}
             </p>
+            </div>
           </form>
         </div>
 

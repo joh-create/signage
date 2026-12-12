@@ -9,7 +9,6 @@ export const DESIGNS = [
   { name: 'original', commit: 'a5fb19a', label: 'Original' },
   { name: 'dark-v1', commit: '3000cd3', label: 'Dark v1' },
   { name: 'dark-v2', commit: '07944fb', label: 'Dark v2' },
-  { name: 'cinematic', commit: 'de2a0b8', label: 'Cinematic' },
 ];
 const dash = path.resolve('.');
 const repo = path.resolve('..');
@@ -24,7 +23,7 @@ for (const d of DESIGNS) {
   sh(`git archive ${d.commit} dashboard/src dashboard/index.html dashboard/tsconfig.json | tar -x -C "${tmp}" --strip-components=1`, repo);
   const mainPath = path.join(tmp, 'src', 'main.tsx');
   const cssImports = fs.readFileSync(mainPath, 'utf8').split('\n').filter((l) => /^import '.*\.css';$/.test(l)).join('\n');
-  const links = [['New', '/'], ['Classic', '/classic'], ...DESIGNS.map((x) => [x.label, `/designs/${x.name}/index.html`])];
+  const links = [['New', '/'], ['Cinematic', '/cinematic'], ['Classic', '/classic'], ...DESIGNS.map((x) => [x.label, `/designs/${x.name}/index.html`])];
   fs.writeFileSync(mainPath, `import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Route, Routes } from 'react-router-dom';

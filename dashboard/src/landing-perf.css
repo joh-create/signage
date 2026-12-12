@@ -1,0 +1,12 @@
+/* Performance rules shared by every landing design. */
+
+/* Sections that are off-screen stop their infinite animations (toggled by useOffscreenPause in kit.tsx). */
+.lp .is-offscreen *, .lp .is-offscreen *::before, .lp .is-offscreen *::after { animation-play-state: paused !important; }
+
+/* Marquees and spinners keep to the compositor. */
+.lp .lp-marquee, .lp .lp-marquee-track { backface-visibility: hidden; }
+
+/* Do not run decorative infinite animations for visitors who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .lp *, .lp *::before, .lp *::after { animation-iteration-count: 1 !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

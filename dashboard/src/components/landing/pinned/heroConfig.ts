@@ -23,7 +23,7 @@ export const SCRUB = 0.7;
  * limited so the stack roughly fits the free height (heightSlack lets it run slightly over; the bottom row
  * sits above it). navGap + pill keep the first line clear of the floating nav and the pink pill.
  */
-export const FIT = { targetVw: 104, heightSlack: 1.12, lineHeight: 0.82, navGap: 20, pill: 26, bottomRow: 120 };
+export const FIT = { targetVw: 96, heightSlack: 1, lineHeight: 0.82, navGap: 20, pill: 26, bottomRow: 150 };
 
 /** Timeline windows as fractions of scroll progress (0 to 1). */
 export const T = {
@@ -37,30 +37,36 @@ export const T = {
  * travels (parallax depth). Mouse `depth` is the pixel range of the pointer parallax.
  */
 export const CARDS = {
-  left: { x: -19, y: -12, rotateZ: -9, rotateY: 22, scale: 1.08, speed: 0.8, depth: 26, from: { x: -42, y: 8, rotateY: 60 }, delay: 0.05 },
-  center: { x: 0, y: -4, rotateZ: 0, rotateY: 0, scale: 1.2, speed: 1, depth: 14, from: { x: 0, y: 70, rotateY: -25 }, delay: 0.22 },
-  right: { x: 19, y: 6, rotateZ: 9, rotateY: -22, scale: 1.08, speed: 0.9, depth: 38, from: { x: 42, y: -8, rotateY: -60 }, delay: 0.14 },
+  left: { x: -0.5, y: -11, rotateZ: -9, rotateY: 14, scale: 1.05, speed: 1, depth: 22, from: { x: -46, y: 10, rotateY: 55 }, delay: 0.3 },
+  center: { x: 0, y: -5, rotateZ: 0, rotateY: 0, scale: 1.16, speed: 1, depth: 12, from: { x: 0, y: 64, rotateY: -20 }, delay: 0 },
+  right: { x: 0.5, y: -4, rotateZ: 9, rotateY: -14, scale: 1.05, speed: 1, depth: 30, from: { x: 46, y: -10, rotateY: -55 }, delay: 0.55 },
 };
 
 /** Distances on tablet/mobile are multiplied by this. */
 export const MOBILE_DISTANCE = 0.55;
 
 /** Background typography (pink echo) slides, vw: [from, to]. Opposite directions, different rates. */
-export const GHOST = { a: [-7, 5], b: [9, -4] };
+export const GHOST = { a: [-5, 4], b: [7, -3] };
 /** Which headline lines (index) get an echo, and per-line sideways nudge (vw). */
 export const GHOST_LINES = [1, 3];
-export const LINE_SHIFT: Record<number, number> = { 2: -4, 3: 5 };
+export const LINE_SHIFT: Record<number, number> = { 2: -2, 3: 2.5 };
 
 export const HEADLINE_PUSH = { scale: 1.06, yVh: 1 };
 
 /** Floating idle motion per card: [yPx, seconds]. */
 export const FLOAT = { left: [10, 4.2], center: [14, 5], right: [9, 3.8] };
 
+/** Opening sequence (seconds on the entry timeline): background, headline, pink echo, centre, left, right, copy. */
 export const ENTRY = {
-  wordStagger: 0.07,
-  wordDuration: 0.95,
+  bg: 0,
+  words: 0.15,
+  wordStagger: 0.06,
+  wordDuration: 0.9,
+  ghost: 0.75,
+  cards: 0.8,
+  cardDuration: 1.1,
+  copy: 1.5,
   ease: 'power4.out',
-  cardDuration: 1.3,
 };
 
 export const COPY = {
@@ -68,14 +74,20 @@ export const COPY = {
   /** ELB's original H1, broken by meaning. */
   h1: 'Put your brand on the screens your customers see.',
   lines: ['PUT YOUR BRAND', 'ON THE SCREENS', 'YOUR CUSTOMERS', 'SEE.'] as const,
-  lead: 'Upload a photo or video, we approve it, and it plays on TV screens in busy places. Track every single play from your own portal.',
+  left: 'Put your ad on TV screens in cafés, salons, gyms and malls.',
+  right: 'Approved by a real person, tracked play by play in your own portal.',
   cta: 'Start advertising',
   how: 'How it works',
+  badgeLeft: 'Live on 40+ screens across the city',
+  badgeRight: 'Every play timestamped',
 };
 
-/** Sample creatives shown on the floating cards (illustrative, not customer ads). */
+/**
+ * Sample creatives shown on the floating screens. Photos live in public/hero-photos (4:5, 960x870,
+ * webp + jpg). `pos` is the object-position crop; `tint` colours the text scrim. See CREDITS.md.
+ */
 export const ADS = {
-  left: { venue: 'Salon', title: 'GLOW WEEK', sub: '30% off every cut', cta: 'Book now', from: '#f472b6', to: '#7c3aed', accent: '#fde68a' },
-  center: { venue: 'Café', title: 'FRESH BAKES', sub: 'Daily from 7am', cta: 'Order now', from: '#fbbf24', to: '#dc2626', accent: '#fff7ed' },
-  right: { venue: 'Gym', title: 'WEEK FREE', sub: 'Join this month', cta: 'Sign up', from: '#22d3ee', to: '#1d4ed8', accent: '#a7f3d0' },
+  left: { venue: 'Salon', title: 'GLOW WEEK', sub: '30% off every cut', cta: 'Book now', photo: '/hero-photos/salon', alt: 'Shampoo, brush, towel and candles on a salon counter', pos: '50% 50%', tint: '70 20 120' },
+  center: { venue: 'Café', title: 'FRESH BAKES', sub: 'Daily from 7am', cta: 'Order now', photo: '/hero-photos/bakery', alt: 'Baskets of freshly baked artisan bread', pos: '50% 50%', tint: '110 30 10' },
+  right: { venue: 'Gym', title: 'WEEK FREE', sub: 'Join this month', cta: 'Sign up', photo: '/hero-photos/gym', alt: 'Athlete resting hands on a rack of dumbbells in a gym', pos: '50% 50%', tint: '10 30 120' },
 };

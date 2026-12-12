@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Loading } from './components/common';
 import { LandingPage } from './pages/Landing';
-import { LandingClassicPage } from './pages/LandingClassic';
 
 function lazyExport<T extends Record<string, unknown>, K extends keyof T>(
   loader: () => Promise<T>,
@@ -12,6 +11,9 @@ function lazyExport<T extends Record<string, unknown>, K extends keyof T>(
   return lazy(() => loader().then((mod) => ({ default: mod[key] as ComponentType })));
 }
 
+// Alternative landing designs are split out so their code (GSAP for Cinematic) never loads on the main page.
+const LandingClassicPage = lazyExport(() => import('./pages/LandingClassic'), 'LandingClassicPage');
+const LandingCinematicPage = lazyExport(() => import('./pages/LandingCinematic'), 'LandingCinematicPage');
 const Layout = lazyExport(() => import('./components/Layout'), 'Layout');
 const LoginPage = lazyExport(() => import('./pages/Login'), 'LoginPage');
 const RegisterPage = lazyExport(() => import('./pages/Register'), 'RegisterPage');
@@ -43,6 +45,7 @@ export function App() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route index element={<LandingPage />} />
+          <Route path="/cinematic" element={<LandingCinematicPage />} />
           <Route path="/classic" element={<LandingClassicPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

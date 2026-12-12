@@ -8,7 +8,7 @@ import { SiteNav } from '../components/landing/SiteNav';
 import { DesignSwitch } from '../components/landing/DesignSwitch';
 import { SiteFooter } from '../components/landing/SiteFooter';
 import { HeroScene } from '../components/landing/HeroScene';
-import { CustomCursor, Magnetic, ParallaxScene, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
+import { CustomCursor, Magnetic, useOffscreenPause, ParallaxScene, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
 import { HeroBackground } from '../components/landing/HeroBackground';
 import { CtaMiniDash, FinalCtaTv } from '../components/landing/FinalCtaTv';
 import { ProofBand, type StatItem } from '../components/landing/TrustStats';
@@ -34,6 +34,7 @@ import '../landing.css';
 import '../landing-v2.css';
 import '../landing-v3.css';
 import '../landing-v4.css';
+import '../landing-perf.css';
 
 /** Heavy, below-the-fold chart code is split into its own chunk. */
 const LiveDashboard = lazy(() => import('../components/landing/LiveDashboard'));
@@ -137,6 +138,7 @@ export function LandingClassicPage() {
   useReveal(rootRef);
   useSpotlight(rootRef);
   useSmoothScroll();
+  useOffscreenPause(rootRef);
 
   useEffect(() => {
     if (reduced) {
@@ -173,7 +175,7 @@ export function LandingClassicPage() {
 
 
   return (
-    <div className="lp lp-classic" ref={rootRef}>
+    <div className="lp lp-lightnav" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>
       <SiteNav />
       <DesignSwitch current="classic" />

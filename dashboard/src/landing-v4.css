@@ -133,7 +133,7 @@
 @keyframes hsb-shift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 
 /* Three large blurred gradient blobs (opacity 0.25–0.35) drifting diagonally on different phases. */
-.hsb-blob { width: 46vw; height: 46vw; max-width: 720px; max-height: 720px; border-radius: 50%; filter: blur(60px); will-change: transform; }
+.hsb-blob { width: 46vw; height: 46vw; max-width: 720px; max-height: 720px; border-radius: 50%; will-change: transform; }
 .hsb-blob-a { left: -10%; top: -14%; opacity: 0.32; background: radial-gradient(closest-side, #a78bfa, transparent); animation: hsb-drift-a 24s ease-in-out infinite alternate; }
 .hsb-blob-b { right: -12%; top: 18%; opacity: 0.3; background: radial-gradient(closest-side, #60a5fa, transparent); animation: hsb-drift-b 28s ease-in-out infinite alternate; animation-delay: -9s; }
 .hsb-blob-c { left: 26%; bottom: -24%; opacity: 0.27; background: radial-gradient(closest-side, #34d399, transparent); animation: hsb-drift-c 21s ease-in-out infinite alternate; animation-delay: -4s; }

@@ -21,22 +21,34 @@ const CARD_IDS = ['left', 'right', 'center'] as const; // centre last so it pain
 
 function AdCard({ id }: { id: (typeof CARD_IDS)[number] }) {
   const ad = ADS[id];
-  const style = { '--ad-from': ad.from, '--ad-to': ad.to, '--ad-accent': ad.accent } as CSSProperties;
+  const style = { '--tint': ad.tint, '--pos': ad.pos } as CSSProperties;
+  const badge = id === 'left' ? COPY.badgeLeft : id === 'right' ? COPY.badgeRight : null;
   return (
     <div className={`ph-card ph-card--${id}`} data-card={id}>
       <div className="ph-card-fly">
         <div className="ph-card-float">
           <div className="ph-card-rot">
-            <div className="ad" style={style} role="img" aria-label={`Sample ${ad.venue.toLowerCase()} ad: ${ad.title}, ${ad.sub}`}>
-              <i className="ad-orb ad-orb--a" />
-              <i className="ad-orb ad-orb--b" />
-              <i className="ad-stripes" />
-              <span className="ad-venue">{ad.venue}</span>
-              <b className="ad-title">{ad.title}</b>
-              <em className="ad-sub">{ad.sub}</em>
-              <span className="ad-cta">{ad.cta}</span>
-              <span className="ad-sheen" />
+            <div className="ad" style={style} role="img" aria-label={`Sample ${ad.venue.toLowerCase()} ad: ${ad.title}, ${ad.sub}. ${ad.alt}.`}>
+              <div className="ad-screen">
+                <picture>
+                  <source type="image/webp" srcSet={`${ad.photo}-600.webp 600w, ${ad.photo}.webp 960w`} sizes="(max-width: 1023px) 40vw, 20vw" />
+                  <img className="ad-photo" src={`${ad.photo}.jpg`} alt="" width={960} height={870} decoding="async" loading="eager" fetchPriority={id === 'center' ? 'high' : 'auto'} draggable={false} />
+                </picture>
+                <span className="ad-venue">{ad.venue}</span>
+                <div className="ad-copy">
+                  <b className="ad-title">{ad.title}</b>
+                  <em className="ad-sub">{ad.sub}</em>
+                  <span className="ad-cta">{ad.cta}</span>
+                </div>
+                <span className="ad-glare" />
+              </div>
             </div>
+            {badge && (
+              <span className={`ph-badge ph-badge--${id}`}>
+                {id === 'left' && <i className="ph-live" />}
+                {badge}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -101,11 +113,15 @@ export function PinnedHero() {
           {CARD_IDS.map((id) => <AdCard key={id} id={id} />)}
 
           <div className="ph-bottom">
-            <p className="ph-lead">{COPY.lead}</p>
+            <p className="ph-copy ph-copy--l">{COPY.left}</p>
             <div className="ph-ctas">
-              <Link to="/register" className="ph-cta">{COPY.cta}</Link>
+              <Link to="/register" className="ph-cta">
+                {COPY.cta}
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </Link>
               <a href="#how" className="ph-cta ph-cta--ghost">{COPY.how}</a>
             </div>
+            <p className="ph-copy ph-copy--r">{COPY.right}</p>
           </div>
         </div>
       </div>
