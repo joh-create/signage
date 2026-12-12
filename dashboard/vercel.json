@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/((?!designs/|hero-photos/|assets/|favicon).*)", "destination": "/index.html" }]
+}
