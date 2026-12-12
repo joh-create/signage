@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Loading } from './components/common';
 import { LandingPage } from './pages/Landing';
+import { LandingClassicPage } from './pages/LandingClassic';
 
 function lazyExport<T extends Record<string, unknown>, K extends keyof T>(
   loader: () => Promise<T>,
@@ -42,6 +43,7 @@ export function App() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route index element={<LandingPage />} />
+          <Route path="/classic" element={<LandingClassicPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<Navigate to="/login" replace state={{ from: location.pathname }} />} />

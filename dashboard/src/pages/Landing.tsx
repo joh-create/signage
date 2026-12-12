@@ -5,6 +5,7 @@ import { MotionConfig, motion, useScroll, useTransform } from 'framer-motion';
 import { API_URL } from '../api';
 import { BRAND, BRAND_TAGLINE } from '../components/common';
 import { SiteNav } from '../components/landing/SiteNav';
+import { DesignSwitch } from '../components/landing/DesignSwitch';
 import { SiteFooter } from '../components/landing/SiteFooter';
 import { CinematicHero } from '../components/landing/CinematicHero';
 import { CustomCursor, Magnetic, ProgressRail, useSmoothScroll, useMediaQuery } from '../components/landing/kit';
@@ -152,6 +153,7 @@ export function LandingPage() {
     <div className="lp" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>
       <SiteNav />
+      <DesignSwitch current="new" />
       <CustomCursor />
       <ProgressRail sections={RAIL} hideOn={RAIL_HIDE_ON} />
 
