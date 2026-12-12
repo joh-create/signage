@@ -88,6 +88,6 @@ export const COPY = {
  */
 export const ADS = {
   left: { venue: 'Salon', title: 'GLOW WEEK', sub: '30% off every cut', cta: 'Book now', photo: '/hero-photos/salon', alt: 'Shampoo, brush, towel and candles on a salon counter', pos: '50% 50%', tint: '70 20 120' },
-  center: { venue: 'Café', title: 'FRESH BAKES', sub: 'Daily from 7am', cta: 'Order now', photo: '/hero-photos/bakery', alt: 'Baskets of freshly baked artisan bread', pos: '50% 50%', tint: '110 30 10' },
+  center: { venue: 'Restaurant', title: 'FRESH SLICES', sub: 'Hot from the oven', cta: 'Order now', photo: '/hero-photos/restaurant', alt: 'A wood-fired pizza topped with rocket, tomato and shaved parmesan', pos: '50% 50%', tint: '120 24 16' },
   right: { venue: 'Gym', title: 'WEEK FREE', sub: 'Join this month', cta: 'Sign up', photo: '/hero-photos/gym', alt: 'Athlete resting hands on a rack of dumbbells in a gym', pos: '50% 50%', tint: '10 30 120' },
 };

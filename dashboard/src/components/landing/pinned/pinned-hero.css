@@ -43,9 +43,9 @@
 .ph-card--center { z-index: 4; }
 .ph-card-fly { will-change: transform; }
 .ph-card-rot { position: relative; rotate: var(--r); }
-.ph-card--left { --cw: clamp(150px, 15.5vw, 300px); --r: -7deg; left: 8vw; top: 47%; }
-.ph-card--center { --cw: clamp(190px, 19vw, 370px); --r: 0deg; left: calc(50% - var(--cw) / 2); top: 27%; }
-.ph-card--right { --cw: clamp(150px, 15.5vw, 300px); --r: 7deg; right: 8vw; top: 49%; }
+.ph-card--left { --cw: clamp(150px, min(15.5vw, 26svh), 300px); --r: -7deg; left: 8vw; top: 47%; }
+.ph-card--center { --cw: clamp(190px, min(19vw, 33svh), 370px); --r: 0deg; left: calc(50% - var(--cw) / 2); top: 27%; }
+.ph-card--right { --cw: clamp(150px, min(15.5vw, 26svh), 300px); --r: 7deg; right: 8vw; top: 47%; }
 
 /* A portrait digital-signage screen: slim bezel, full-bleed photo, glass glare. */
 .ad {

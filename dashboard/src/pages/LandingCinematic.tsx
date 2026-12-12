@@ -32,6 +32,7 @@ import '../landing-v2.css';
 import '../landing-v3.css';
 import '../landing-v4.css';
 import '../landing-perf.css';
+import '../landing-poster.css';
 
 /** Heavy, below-the-fold chart code is split into its own chunk. */
 const LiveDashboard = lazy(() => import('../components/landing/LiveDashboard'));
@@ -150,7 +151,7 @@ export function LandingCinematicPage() {
 
 
   return (
-    <div className="lp lp-lightnav" ref={rootRef}>
+    <div className="lp lp-lightnav lp-poster" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>
       <SiteNav />
       <DesignSwitch current="cinematic" />

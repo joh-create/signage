@@ -1,0 +1,21 @@
+/* Cinematic page: the hero's Anton poster type on every heading. Scoped to .lp-poster so Classic and New keep Bricolage. */
+.lp.lp-poster {
+  --elb-font-display: var(--elb-font-impact);
+  --elb-fw-display: 400;
+  --elb-fw-h2: 400;
+  --elb-fw-h3: 400;
+  --elb-fw-num: 400;
+  --elb-ls-heading: 0.012em;
+}
+/* Anton ships one weight: never synthesise bold */
+.lp.lp-poster :is(h1, h2, h3, .lp-display, .lp-h2, .lp-display-cta, .lp-num) { font-synthesis: none; }
+.lp.lp-poster :is(h2, h3, .lp-display, .lp-h2, .lp-display-cta) { text-transform: uppercase; line-height: 1; }
+.lp.lp-poster :is(.lp-h2, .lp-display, .lp-display-cta) { font-size: calc(var(--elb-fs-display-lg, 3rem) * 1.12); }
+.lp.lp-poster .ft-tagline { text-transform: uppercase; line-height: 1.05; letter-spacing: 0.012em; }
+/* Brand wordmark keeps its own face */
+.lp.lp-poster .lp-logo-word, .lp.lp-poster .ft-brand .lp-logo-word { font-family: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 800; text-transform: none; letter-spacing: -0.01em; }
+/* Anton is condensed: open up the tracking on every heading (specific enough to beat component rules) */
+.lp.lp-poster :is(h2, h3, .lp-display, .lp-h2, .lp-display-cta) { letter-spacing: 0.02em; word-spacing: 0.04em; }
+.lp.lp-poster :is(h3, .lp-num) { font-weight: 400; }
+/* Short display-font titles that are not h2/h3 */
+.lp.lp-poster :is(.hs-title, .pn-title, .lp-faq-q, .dash-title strong, .lp-help-card b, .ft-ribbon-item) { text-transform: uppercase; letter-spacing: 0.03em; }
